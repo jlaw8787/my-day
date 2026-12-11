@@ -2,7 +2,7 @@
 
 A simple daily dashboard for someone living with Alzheimer's or another dementia, set up and managed by a carer. Built to run full screen on an iPad.
 
-One file (`index.html`), no server, no sign-up. All information stays on the device.
+One page (`index.html`) plus an offline helper (`sw.js`), app icons and `manifest.json`. No server, no sign-up. All information stays on the device. Works offline once opened.
 
 ## What it does
 
@@ -21,13 +21,23 @@ One file (`index.html`), no server, no sign-up. All information stays on the dev
 ## Setting up on an iPad
 
 1. Open the GitHub Pages link in Safari.
-2. Tap Share, then **Add to Home Screen**.
-3. In iPad Settings: Display and Brightness, set Auto-Lock to Never (keep it plugged in).
-4. Optional: Settings, Accessibility, **Guided Access**, to lock the iPad to this app.
+2. Tap Share, then **Add to Home Screen**. Do this **before** setting anything up. The Home Screen app keeps its own information, separate from Safari, so anything set up in Safari will not carry across.
+3. Open My Day from the new icon and do the setup there.
+4. In iPad Settings: Display and Brightness, set Auto-Lock to **Never** and keep it plugged in. Reminders only run while the screen is on. My Day also asks the iPad to stay awake while it is open.
+5. Tap the screen once after the iPad is turned on. iPad only allows sound and speech after a tap, so this switches on the chime and read aloud for later reminders.
+6. Optional: Settings, Accessibility, **Guided Access**, to lock the iPad to this app.
+
+## How reminders behave
+
+- A reminder pops up at its time with a chime and is read aloud.
+- If the iPad was asleep or the app was closed, reminders from the last hour still show when it wakes, marked "Missed earlier". Older ones are skipped.
+- Several due at once show one after the other.
+- A reminder never shows twice in a day, even after a reload, unless it was snoozed.
 
 ## Limits worth knowing
 
 - Reminders pop up while the app is open on screen. There are no background push alerts without a server.
 - Calendars are not live-synced. Re-import the .ics file, or press Refresh on a linked address (some providers block this).
-- Data lives in the browser on that device. Use **Share and backup** to copy it to another device.
+- Data lives in the browser on that device. Use **Share and backup** to copy it to another device. On iPad the backup opens the share menu (Save to Files, AirDrop, Mail).
+- After an update is pushed, the iPad picks it up the next time My Day is opened with internet. Bump the version in `sw.js` with each change.
 - Health information is general and educational only, not medical advice.

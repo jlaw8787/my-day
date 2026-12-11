@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#F6F3EC">
 <title>My Day</title>
 <meta name="claude:search" content="A simple daily dashboard app for someone living with dementia, set up by a carer. Large colourful tiles show the day, weather with clothing advice, reminders, calendar, voice messages and contacts, all fitting on one tablet screen. A PIN protected carer area customises tiles, reminders, medical details and a wellbeing log.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600&display=swap" rel="stylesheet">
@@ -33,6 +36,10 @@ body.theme-contrast{--bg:#000;--card:#000;--ink:#FFF;--muted:#F2F2F2;--line:#FFF
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
+/* iPad: no Copy / Save Image menus or text selection when holding a tile, photo or button */
+#app,#modalRoot,button,img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none}
 button{cursor:pointer}
 :focus-visible{outline:4px solid var(--accent);outline-offset:3px}
 .hidden{display:none!important}
@@ -575,10 +582,29 @@ function say(text){
   }catch(e){}
 }
 function hush(){ try{speechSynthesis.cancel()}catch(e){} }
+/* iPad only allows sound and speech that start from a tap. The first tap switches both on,
+   and later timed reminders can then play the chime and speak. */
+let AC=null, speechUnlocked=false;
+function getAC(){ if(!AC){ const C=window.AudioContext||window.webkitAudioContext; if(C){ try{ AC=new C(); }catch(e){} } } return AC; }
+function unlockAudio(){
+  const ac=getAC();
+  if(ac){ try{ if(ac.state!=='running') ac.resume(); const b=ac.createBuffer(1,1,22050), s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0); }catch(e){} }
+  if(!speechUnlocked && 'speechSynthesis' in window){ speechUnlocked=true; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
+  keepAwake();
+}
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+
+/* Keep the screen on while My Day is open, so reminders keep running */
+let wakeLock=null;
+async function keepAwake(){
+  if(!('wakeLock' in navigator) || wakeLock || document.hidden) return;
+  try{ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }catch(e){ wakeLock=null; }
+}
+
 function chime(){
   if(!S.chime) return;
   try{
-    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    const ac=getAC(); if(!ac) return; if(ac.state!=='running') ac.resume();
     [523.25,659.25,783.99].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0,ac.currentTime+i*.28);g.gain.linearRampToValueAtTime(.25,ac.currentTime+i*.28+.04);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.28+.9);o.connect(g).connect(ac.destination);o.start(ac.currentTime+i*.28);o.stop(ac.currentTime+i*.28+1)});
   }catch(e){}
 }
@@ -893,35 +919,48 @@ async function playMessage(id){
 }
 
 /* ---------- reminders engine ---------- */
-const fired=new Set(); const snoozed={};
+const snoozed={};
+/* Reminders already shown today are saved, so a reload does not show them twice */
+function wasShown(ds,id){ return !!(S.fired&&S.fired[ds]&&S.fired[ds][id]); }
+function markShown(ds,id){ S.fired=S.fired||{}; Object.keys(S.fired).forEach(k=>{ if(k<ymd(addDays(new Date(),-2))) delete S.fired[k]; }); (S.fired[ds]=S.fired[ds]||{})[id]=Date.now(); save(); }
+const MISSED_WINDOW=60; // minutes. If the iPad was asleep, reminders from the last hour still show, marked as missed.
+let remQueue=[];
 function checkReminders(){
-  const now=new Date(), ds=ymd(now), hm=nowHM();
+  const now=new Date(), ds=ymd(now);
+  const nowMin=now.getHours()*60+now.getMinutes();
+  const due=[];
   S.reminders.forEach(r=>{
     if(!r.time||!remOccursOn(r,ds)) return;
     if(S.done[ds]&&S.done[ds][r.id]) return;
-    const key=ds+r.id;
-    if(snoozed[r.id]){ if(Date.now()>=snoozed[r.id]){ delete snoozed[r.id]; showReminder(r); } return; }
-    if(fired.has(key)) return;
-    const late=(now.getHours()*60+now.getMinutes())-(+r.time.slice(0,2)*60+ +r.time.slice(3));
-    if(late>=0&&late<=3){ fired.add(key); showReminder(r); }
+    if(snoozed[r.id]){ if(Date.now()>=snoozed[r.id]){ delete snoozed[r.id]; due.push({r,late:0}); } return; }
+    if(wasShown(ds,r.id)) return;
+    const late=nowMin-(+r.time.slice(0,2)*60+ +r.time.slice(3));
+    if(late>=0&&late<=MISSED_WINDOW){ markShown(ds,r.id); due.push({r,late}); }
   });
+  due.sort((a,b)=>a.r.time.localeCompare(b.r.time)).forEach(x=>queueReminder(x.r,x.late));
   $$('.js-clock').forEach(e=>e.textContent=clockNow()); $$('.js-clockh').forEach(e=>e.innerHTML=clockHTML());
   $$('.js-date').forEach(e=>e.textContent=longDate(new Date()));
   if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar'].includes(t.type)){ el.outerHTML=tileHTML(t,{edit:arranging}); ch=true; } }); if(ch) fitGrid(); } }
 }
 let lastLiveHM='', feelTimer;
-function showReminder(r){
+function queueReminder(r,late){
+  if(document.querySelector('#modalRoot [data-rem]')){ if(!remQueue.some(q=>q.r.id===r.id)) remQueue.push({r,late}); return; }
+  showReminder(r,late);
+}
+function nextReminder(){ if(!remQueue.length||document.querySelector('#modalRoot .overlay')) return; const q=remQueue.shift(); showReminder(q.r,q.late); }
+function showReminder(r,late=0){
   const ic=REM_TYPES[r.type]||'bell', col=REM_COLORS[r.type]||'#2F6FA8';
+  const missed=late>3;
   chime();
-  modal(`<div class="alert"><div class="bigic" style="--c:${col}">${svg(ic,'')}</div><div class="ttl">${esc(r.title)}</div>${r.message?`<div class="msg">${esc(r.message)}</div>`:''}<div class="msg" style="color:var(--muted)">${fmtTime(r.time)}</div>
+  modal(`<div class="alert" data-rem="${r.id}"><div class="bigic" style="--c:${col}">${svg(ic,'')}</div>${missed?`<div class="msg" style="color:var(--muted);font-weight:700">Missed earlier</div>`:''}<div class="ttl">${esc(r.title)}</div>${r.message?`<div class="msg">${esc(r.message)}</div>`:''}<div class="msg" style="color:var(--muted)">${missed?'Was due at ':''}${fmtTime(r.time)}</div>
    <div class="row"><button class="bigbtn primary" data-act="remdone" data-id="${r.id}">${svg('check','')}Done</button><button class="bigbtn" data-act="snooze" data-id="${r.id}">${svg('clock','')}In 10 minutes</button></div></div>`);
-  if(r.speak!==false) setTimeout(()=>say(`Reminder. ${r.title}. ${r.message||''}`),900);
+  if(r.speak!==false) setTimeout(()=>say(`${missed?'You may have missed this reminder.':'Reminder.'} ${r.title}. ${r.message||''}`),900);
   try{ if('Notification' in window&&Notification.permission==='granted'&&document.hidden) new Notification(r.title,{body:r.message||fmtTime(r.time)}); }catch(e){}
 }
 
 /* ---------- modal + toast ---------- */
 function modal(html,cls=''){ $('#modalRoot').innerHTML=`<div class="overlay" data-act="overlay"><div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div></div>`; }
-function closeModal(){ $('#modalRoot').innerHTML=''; if(curAudio){curAudio.pause();curAudio=null} hush(); stopRec(); }
+function closeModal(){ $('#modalRoot').innerHTML=''; if(curAudio){curAudio.pause();curAudio=null} hush(); stopRec(); if(remQueue.length) setTimeout(nextReminder,1200); }
 function toast(t){ const d=document.createElement('div'); d.textContent=t; d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16233A;color:#fff;padding:12px 20px;border-radius:12px;z-index:99;font-size:16px;max-width:90vw;text-align:center'; document.body.appendChild(d); setTimeout(()=>d.remove(),2600); }
 function confirmBox(text,yes){ modal(`<h2>${esc(text)}</h2><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn primary" data-act="confirmyes">Yes</button></div>`); pendingYes=yes; }
 let pendingYes=null;
@@ -972,8 +1011,10 @@ const SV={
 start(){
   const steps=[['person','Add the person’s name and photo',!!S.person.name],['contacts','Add family, doctor and emergency contacts',S.contacts.length>0],['reminders','Set up daily reminders (meals, tablets, walks)',S.reminders.length>0],['weather','Set the weather location',S.location.name!=='Brisbane, Queensland'],['messages','Record a few familiar voice messages',S.messages.length>0],['home','Arrange the home screen tiles',S.setup],['security','Change the PIN from 1234',S.pinChanged]];
   return `<h1>Start here</h1><p class="intro">Set things up once, then the person only sees the simple home screen. Everything here is saved on this device only.</p>
+  ${IS_IOS&&!IS_STANDALONE?`<div class="note" style="background:#FBEAE7;color:#7A1F14;margin-bottom:14px"><b>You are in Safari, not the Home Screen app.</b> Add My Day to the Home Screen (Share, then Add to Home Screen) and set it up from there. Information set up here in Safari does not carry across.</div>`:''}
   <div class="list steps">${steps.map(s=>`<div class="item"><div class="sw ${s[2]?'done':''}">${s[2]?svg('check',''):''}</div><div class="grow"><div class="t1">${s[1]}</div></div><button class="btn small" data-act="sec" data-v="${s[0]}">${s[2]?'Edit':'Set up'}</button></div>`).join('')}</div>
-  <div class="note">Tip for iPad: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. It then opens full screen like an app. Use <b>Guided Access</b> (Settings, Accessibility) to keep the iPad on this app.</div>
+  
+  <div class="note"><b>iPad setup checklist</b><br>1. Add to Home Screen first (Safari, Share, Add to Home Screen) and always open My Day from that icon.<br>2. Settings, Display and Brightness, Auto-Lock: set to <b>Never</b>. Reminders only run while the screen is on.<br>3. Keep the iPad on its charger.<br>4. Settings, Accessibility, <b>Guided Access</b>: keeps the iPad on My Day.<br>5. Tap the screen once after turning the iPad on, so sound and read-aloud are switched on.</div>
   <div class="row" style="margin-top:10px"><button class="btn" data-act="loadsample">Load example data to try it out</button></div>`;
 },
 person(){
@@ -1061,8 +1102,8 @@ share(){
   <div class="card"><div style="font-weight:700">Family update</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">A plain summary of the last 2 weeks (wellbeing, changes noticed, upcoming appointments) to send by text, email or Messenger.</p>
   <div class="row"><button class="btn primary" data-act="shareupdate">${svg('share')}Share update</button><button class="btn" data-act="copyupdate">${svg('copy')}Copy</button><button class="btn" data-act="printreport">${svg('print')}Print report for the GP</button></div>
   <textarea id="updatePreview" style="margin-top:10px;min-height:200px" readonly>${esc(familyUpdate(14))}</textarea></div>
-  <div class="card"><div style="font-weight:700">Backup and move to another device</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">The backup file holds all settings, contacts, reminders, the wellbeing log and voice recordings. Load it on another iPad to copy the whole setup.</p>
-  <div class="row"><button class="btn primary" data-act="backup">${svg('download')}Download backup</button><label class="btn">${svg('upload')}Load a backup<input type="file" accept=".json,application/json" class="hidden" data-restore="1"></label></div></div>
+  <div class="card"><div style="font-weight:700">Backup and move to another device</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">The backup file holds all settings, contacts, reminders, the wellbeing log and voice recordings. Load it on another iPad to copy the whole setup.${IS_IOS?' On iPad, choose Save to Files, AirDrop or Mail from the share menu.':''}</p>
+  <div class="row"><button class="btn primary" data-act="backup">${svg('download')}${IS_IOS?'Save backup':'Download backup'}</button><label class="btn">${svg('upload')}Load a backup<input type="file" accept=".json,application/json" class="hidden" data-restore="1"></label></div></div>
   <div class="card"><div style="font-weight:700;color:var(--danger)">Start again</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">Removes everything from this device.</p><button class="btn danger" data-act="wipe">Clear all data</button></div>`;
 },
 info(){
@@ -1257,7 +1298,19 @@ function printReport(){
    <table style="width:100%;border-collapse:collapse;font-size:10pt" border="1" cellpadding="4"><tr><th>Date</th>${MEASURES.map(x=>`<th>${x[1]}</th>`).join('')}<th>Stage</th><th>Changes</th><th>Notes</th></tr>${L.slice(-60).map(l=>`<tr><td>${l.date}</td>${MEASURES.map(x=>`<td>${l[x[0]]||''}</td>`).join('')}<td>${l.stage||''}</td><td>${esc((l.behaviours||[]).join(', '))}</td><td>${esc(l.notes||'')}</td></tr>`).join('')}</table>`;
   window.print();
 }
-function download(name,data,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500); }
+/* On iPad and iPhone the share sheet is used (Save to Files, AirDrop, Mail), because a plain download
+   opens a preview with no way back when My Day runs from the Home Screen. */
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IS_STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
+async function download(name,data,type){
+  if(IS_IOS && navigator.share && window.File){
+    try{
+      const f=new File([data],name,{type});
+      if(!navigator.canShare||navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:name}); return; }
+    }catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
 function exportCSV(){
   const head=['date','by',...MEASURES.map(m=>m[0]),'stage','changes','notes','from_person'];
   const q=v=>`"${String(v==null?'':v).replace(/"/g,'""')}"`;
@@ -1545,10 +1598,15 @@ if(S.radius) document.documentElement.style.setProperty('--radius',S.radius);
 render();
 setInterval(checkReminders,15000); setTimeout(checkReminders,1500);
 setInterval(()=>{ if(view==='home') getWeather().then(fillWeather); },30*60e3);
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ checkReminders(); if(view==='home') render(); } });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ keepAwake(); checkReminders(); if(view==='home') render(); } });
+keepAwake();
+/* Offline copy and keep the saved data safe from clean-ups */
+if('serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+const HS_NOTE=`<div class="note" style="margin-top:12px"><b>Before you set up:</b> add My Day to the Home Screen first. In Safari tap Share, then <b>Add to Home Screen</b>, then open My Day from its new icon and set it up there. The Home Screen app keeps its own information, so anything set up in Safari will not carry across.</div>`;
 let firstRun=false; try{ firstRun=!localStorage.getItem(KEY) }catch(e){}
 if(firstRun){
-  modal(`<h2>Welcome to My Day</h2><p>A simple daily dashboard for someone living with dementia, set up by a carer.</p><p style="color:var(--muted)">Want to look around with example information first?</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="firstfresh">Start fresh</button><button class="btn primary" data-act="firstsample">Show me an example</button></div>`);
+  modal(`<h2>Welcome to My Day</h2><p>A simple daily dashboard for someone living with dementia, set up by a carer.</p>${IS_IOS&&!IS_STANDALONE?HS_NOTE:''}<p style="color:var(--muted)">Want to look around with example information first?</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="firstfresh">Start fresh</button><button class="btn primary" data-act="firstsample">Show me an example</button></div>`);
 } else if(S.readMorning && new Date().getHours()>=5 && new Date().getHours()<12 && S.lastMorning!==ymd(new Date())){
   S.lastMorning=ymd(new Date()); save();
   modal(`<div class="alert"><div class="bigic art">${wxArt(0)}</div><div class="ttl">Good morning${S.person.preferred?', '+esc(S.person.preferred):''}!</div><div class="msg">Tap to hear about your day.</div><div class="row"><button class="bigbtn primary" data-act="morning">${svg('speaker','')}Hear my day</button><button class="bigbtn" data-act="closemodal">Not now</button></div></div>`);
