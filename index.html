@@ -12,16 +12,23 @@
 <meta name="claude:search" content="A simple daily dashboard app for someone living with dementia, set up by a carer. Large colourful tiles show the day, weather with clothing advice, reminders, calendar, voice messages and contacts, all fitting on one tablet screen. A PIN protected carer area customises tiles, reminders, medical details and a wellbeing log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;600&display=swap" rel="stylesheet">
 <style>
+/* VOICE: calm, warm, reassuring care product. Few hues, lots of air.
+   IDEA: a well made bedside planner: soft paper cards, one clear thing per card.
+   PICTURE: the live tiles themselves (time, temperature, what is next) drawn large.
+   COLOUR and TYPE: warm white ground, white cards, muted deep accents per tile. Lexend for numbers and labels, Atkinson Hyperlegible for reading.
+   LAYOUT: one screen dashboard that always fits; inner pages are calm single column lists. */
 :root{
-  --bg:#F6F3EC;--card:#FFFFFF;--ink:#16233A;--muted:#4A5568;--line:#DDD6C8;--accent:#1F5FAD;--soft:#EDE7DA;
-  --ok:#2E6B30;--warn:#B4470A;--danger:#B3261E;--tileBorder:transparent;
-  --scale:1;--radius:22px;--gap:14px;
+  --bg:#F5F2EC;--card:#FFFFFF;--ink:#1C2430;--muted:#5B6472;--line:#E6E0D5;--accent:#2F6FA8;--soft:#EFEAE1;
+  --ok:#3F7D5C;--warn:#C0623B;--danger:#B3261E;
+  --shadow:0 1px 2px rgba(28,36,48,.05),0 12px 32px -10px rgba(28,36,48,.16);
+  --scale:1;--radius:26px;--gap:16px;
+  --display:"Lexend","Atkinson Hyperlegible",system-ui,sans-serif;
   font-size:calc(18px * var(--scale));
 }
-body.theme-contrast{--bg:#000;--card:#0B0B0B;--ink:#FFF;--muted:#F0F0F0;--line:#FFF;--accent:#FFD400;--soft:#1A1A1A;--tileBorder:#FFFFFF}
-body.theme-dark{--bg:#10151F;--card:#1A2230;--ink:#F1F4F8;--muted:#B8C2D0;--line:#2C3647;--accent:#7FB2F0;--soft:#222C3C}
+body.theme-dark{--bg:#12171F;--card:#1B222D;--ink:#EEF1F5;--muted:#A7B1BE;--line:#2A3340;--accent:#86B6EE;--soft:#232B37;--ok:#7CC39A;--shadow:0 12px 32px -12px rgba(0,0,0,.6)}
+body.theme-contrast{--bg:#000;--card:#000;--ink:#FFF;--muted:#F2F2F2;--line:#FFF;--accent:#FFD400;--soft:#161616;--ok:#8FE39A;--shadow:none}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.4;-webkit-tap-highlight-color:transparent;overflow-x:hidden}
@@ -30,157 +37,222 @@ button{cursor:pointer}
 :focus-visible{outline:4px solid var(--accent);outline-offset:3px}
 .hidden{display:none!important}
 img{max-width:100%}
+.i{width:1.25em;height:1.25em;vertical-align:-.25em;flex:0 0 auto}
+.emo{font-size:.9em;line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ---------- Person view shell ---------- */
-#app{height:100dvh;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-.orient{display:flex;align-items:center;gap:18px;padding:4px 6px 12px;flex:0 0 auto}
+#app{height:100dvh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.orient{display:flex;align-items:center;gap:18px;padding:2px 6px 16px;flex:0 0 auto}
 .orient .who{flex:1;min-width:0}
-.orient .hello{font-size:1.7rem;font-weight:700;line-height:1.15}
-.orient .date{font-size:1.2rem;color:var(--muted)}
-.orient .clock{font-size:2.6rem;font-weight:700;letter-spacing:-.5px;white-space:nowrap}
-.orient .wx{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 16px 6px 10px;font-size:1.25rem;font-weight:700;white-space:nowrap}
-.orient .wx .e{font-size:1.8rem}
-.orient .photo{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid var(--card)}
+.orient .hello{font-family:var(--display);font-size:1.75rem;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+.orient .date{font-size:1.2rem;color:var(--muted);margin-top:2px}
+.orient .clock{font-family:var(--display);font-size:2.9rem;font-weight:600;letter-spacing:-.03em;white-space:nowrap;line-height:1}
+.orient .clock small{font-size:.5em;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
+.orient .wx{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:999px;padding:6px 18px 6px 8px;font-family:var(--display);font-size:1.35rem;font-weight:600;white-space:nowrap;color:var(--ink)}
+.orient .wx svg{width:42px;height:42px}
+.orient .photo{width:62px;height:62px;border-radius:50%;object-fit:cover;box-shadow:var(--shadow)}
 
 #grid{flex:1 1 auto;display:grid;gap:var(--gap);min-height:0;grid-auto-flow:row dense}
-.tile{container-type:size;position:relative;border:4px solid var(--tileBorder);border-radius:var(--radius);color:#fff;background:var(--c,#1F5FAD);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;overflow:hidden;box-shadow:0 2px 0 rgba(0,0,0,.08),0 8px 20px rgba(22,35,58,.10);transition:transform .12s ease}
-.tile:active{transform:scale(.97)}
+
+/* tile */
+.tile{container-type:size;position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(12px,7.5cqmin,36px);box-shadow:var(--shadow);overflow:hidden;transition:transform .15s ease,box-shadow .15s ease}
+.tile:active{transform:scale(.975)}
 .tile.w2{grid-column:span 2}
 .tile.big{grid-column:span 2;grid-row:span 2}
-.tile .ic{font-size:clamp(28px,30cqmin,140px);line-height:1}
-.tile .ph{width:auto;height:52cqh;max-width:80cqw;aspect-ratio:1;object-fit:cover;border-radius:18px;border:4px solid rgba(255,255,255,.85)}
-.tile .lb{font-weight:700;font-size:clamp(16px,12cqmin,60px);line-height:1.1;margin-top:5cqmin}
-.tile .live{font-size:clamp(14px,8.5cqmin,38px);opacity:.95;margin-top:2cqmin;line-height:1.2;max-width:95%}
-.tile.has-live .ic{font-size:clamp(24px,22cqmin,110px)}
-.tile .play{position:absolute;right:5cqmin;bottom:5cqmin;font-size:clamp(14px,9cqmin,40px);background:rgba(255,255,255,.25);border-radius:999px;padding:1cqmin 3cqmin}
-.carer-btn{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));background:transparent;border:none;color:var(--muted);font-size:.8rem;opacity:.55;padding:10px}
+.t-top{display:flex;align-items:center;gap:clamp(8px,4.5cqmin,24px);min-width:0}
+.chip{flex:0 0 auto;width:clamp(40px,26cqmin,120px);aspect-ratio:1;border-radius:30%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,var(--card));color:var(--c)}
+.chip svg{width:56%;height:56%}
+.chip img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.chip .emo{font-size:clamp(18px,12cqmin,60px)}
+.lb{font-family:var(--display);font-weight:600;line-height:1.1;letter-spacing:-.01em;overflow-wrap:break-word}
+.t-top .lb{font-size:clamp(16px,12.5cqmin,52px)}
+.t-body{min-width:0}
+.hero{font-family:var(--display);font-weight:600;font-size:clamp(26px,31cqmin,150px);line-height:1;letter-spacing:-.03em;color:var(--c);white-space:nowrap;display:flex;align-items:center;gap:3cqmin}
+.hero svg{width:1.05em;height:1.05em}
+.sub{font-size:clamp(14px,9.5cqmin,40px);color:var(--muted);margin-top:2.2cqmin;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sub b{color:var(--ink)}
+/* tiles with no live info: bigger icon, label at the bottom */
+.tile.plain{justify-content:center;gap:clamp(8px,7cqmin,40px)}
+.tile.plain .chip{width:clamp(48px,36cqmin,170px)}
+.tile.plain .t-body .lb{font-size:clamp(18px,15.5cqmin,72px)}
+.tile.plain .sub{margin-top:1.5cqmin}
+.done-hero{display:flex;align-items:center;gap:3cqmin;font-family:var(--display);font-weight:600;font-size:clamp(18px,11cqmin,56px);color:var(--c)}
+.done-hero svg{width:1.1em;height:1.1em}
+body.tiles-bold .done-hero{color:#fff}
+.tile.photo .chip{width:clamp(52px,42cqmin,210px);border-radius:50%}
+.pill{margin-left:auto;display:inline-flex;align-items:center;gap:1.6cqmin;background:color-mix(in srgb,var(--c) 13%,var(--card));color:var(--c);border-radius:999px;padding:2cqmin 4.5cqmin;font-family:var(--display);font-size:clamp(13px,8cqmin,32px);font-weight:600;align-self:flex-start}
+.pill svg{width:1em;height:1em}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(6px,3cqh,22px)}
+.tl li{display:flex;gap:clamp(8px,4cqmin,26px);align-items:baseline;font-size:clamp(15px,min(10cqh,6cqw),40px);line-height:1.2;min-width:0}
+.tl li span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tl b{font-family:var(--display);font-weight:600;color:var(--c);white-space:nowrap;min-width:4.6em}
+.tl li:first-child{font-weight:700}
+.avs{display:flex;margin-top:2cqmin}
+.avs span{width:clamp(28px,17cqmin,80px);aspect-ratio:1;border-radius:50%;margin-right:-3cqmin;border:3px solid var(--card);display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:clamp(11px,6cqmin,28px);color:#fff;overflow:hidden;background:var(--c)}
+.avs span img{width:100%;height:100%;object-fit:cover}
+/* bold tile style */
+body.tiles-bold .tile{background:var(--c);color:#fff;border-color:transparent}
+body.tiles-bold .chip,body.tiles-bold .pill{background:rgba(255,255,255,.18);color:#fff}
+body.tiles-bold .hero,body.tiles-bold .tl b{color:#fff}
+body.tiles-bold .sub,body.tiles-bold .sub b{color:rgba(255,255,255,.88)}
+body.tiles-bold .avs span{border-color:var(--c);background:rgba(255,255,255,.25)}
+/* dark and contrast adjustments */
+body.theme-dark .chip,body.theme-dark .pill{background:color-mix(in srgb,var(--c) 30%,var(--card));color:color-mix(in srgb,var(--c) 45%,#fff)}
+body.theme-dark .hero,body.theme-dark .tl b{color:color-mix(in srgb,var(--c) 45%,#fff)}
+body.theme-contrast .tile{border:3px solid #fff;background:#000;color:#fff}
+body.theme-contrast .chip,body.theme-contrast .pill{background:#fff;color:#000}
+body.theme-contrast .hero,body.theme-contrast .tl b{color:#FFD400}
+.carer-btn{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));background:transparent;border:none;color:var(--muted);font-size:.78rem;opacity:.55;padding:10px;display:flex;align-items:center;gap:5px}
 
 /* ---------- Inner person screens ---------- */
 .screen{flex:1;display:flex;flex-direction:column;min-height:0}
-.topbar{display:flex;gap:12px;align-items:center;margin-bottom:12px}
-.topbar h1{flex:1;margin:0;font-size:2rem}
-.bigbtn{display:inline-flex;align-items:center;gap:10px;border:none;border-radius:18px;padding:14px 22px;font-size:1.25rem;font-weight:700;background:var(--card);color:var(--ink);border:3px solid var(--line);min-height:64px}
+.topbar{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.topbar h1{flex:1;margin:0;font-family:var(--display);font-weight:600;font-size:2.1rem;letter-spacing:-.02em}
+.bigbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:20px;padding:14px 24px;font-family:var(--display);font-size:1.2rem;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);min-height:66px;text-decoration:none}
+.bigbtn svg{width:28px;height:28px}
 .bigbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 body.theme-contrast .bigbtn.primary{color:#000}
-.bigbtn .e{font-size:1.6rem}
 .scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:30px}
-.card{background:var(--card);border:2px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px;box-shadow:var(--shadow)}
 .agenda{list-style:none;margin:0;padding:0}
-.agenda li{display:flex;align-items:center;gap:16px;padding:16px 4px;border-bottom:2px solid var(--line);font-size:1.4rem}
+.agenda li{display:flex;align-items:center;gap:18px;padding:16px 10px;border-bottom:1px solid var(--line);font-size:1.4rem;border-radius:16px}
 .agenda li:last-child{border-bottom:none}
-.agenda .t{min-width:120px;font-weight:700;color:var(--accent)}
-.agenda .what{flex:1}
-.agenda .sub{display:block;font-size:1.05rem;color:var(--muted)}
-.agenda .ico{font-size:2rem}
+.agenda li.past{opacity:.55}
+.agenda li.next{background:color-mix(in srgb,var(--accent) 9%,var(--card));border-bottom-color:transparent}
+.agenda .t{min-width:120px;font-family:var(--display);font-weight:600;color:var(--accent)}
+.agenda .what{flex:1;min-width:0}
+.agenda .sub2{display:flex;align-items:center;gap:6px;font-size:1.05rem;color:var(--muted);margin-top:2px}
+.agenda .aic{width:56px;height:56px;border-radius:30%;display:grid;place-items:center;flex:0 0 auto;background:color-mix(in srgb,var(--c) 13%,var(--card));color:var(--c)}
+.agenda .aic svg{width:30px;height:30px}
+.agenda .nb{display:inline-block;font-family:var(--display);font-size:.8rem;font-weight:600;background:var(--accent);color:#fff;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:3px}
 .agenda li.done .what{text-decoration:line-through;opacity:.55}
-.donebtn{border:3px solid var(--ok);background:transparent;color:var(--ok);border-radius:14px;padding:10px 16px;font-weight:700;font-size:1.1rem;min-height:56px}
+.donebtn{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--ok);background:transparent;color:var(--ok);border-radius:16px;padding:10px 18px;font-family:var(--display);font-weight:600;font-size:1.05rem;min-height:56px}
 .agenda li.done .donebtn{background:var(--ok);color:#fff}
-body.theme-contrast .donebtn,body.theme-dark .donebtn{color:#8FE39A;border-color:#8FE39A}
 .summary{font-size:1.5rem;line-height:1.5}
-.dayhead{font-size:1.5rem;margin:6px 0 4px}
-.wxbig{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
-.wxbig .e{font-size:7rem;line-height:1}
-.wxbig .temp{font-size:5rem;font-weight:700;line-height:1}
-.wxbig .desc{font-size:1.6rem}
-.wear{font-size:1.8rem;font-weight:700;background:var(--soft);border-radius:18px;padding:20px 24px;margin-top:16px}
-.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.lead{font-family:var(--display);font-size:1.9rem;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.dayhead{font-family:var(--display);font-weight:600;font-size:1.45rem;margin:4px 0 6px}
+.wxbig{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.wxbig svg{width:150px;height:150px}
+.wxbig .temp{font-family:var(--display);font-size:5.5rem;font-weight:600;line-height:1;letter-spacing:-.04em}
+.wxbig .desc{font-size:1.6rem;color:var(--muted)}
+.wear{display:flex;align-items:center;gap:16px;font-family:var(--display);font-size:1.6rem;font-weight:600;background:var(--soft);border-radius:20px;padding:20px 24px;margin-top:18px;line-height:1.3}
+.wear svg{width:44px;height:44px;flex:0 0 auto;color:var(--accent)}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
 .days .card{text-align:center;margin:0}
-.days .e{font-size:3rem}
-.msgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--gap)}
+.days svg{width:72px;height:72px}
+.msgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:var(--gap)}
 .msgs .tile{aspect-ratio:1}
-.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.person{display:flex;align-items:center;gap:16px}
-.person img,.person .av{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:2.4rem;flex:0 0 auto}
-.person .nm{font-size:1.4rem;font-weight:700}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.person{display:flex;align-items:center;gap:18px}
+.person img,.person .av{width:88px;height:88px;border-radius:50%;object-fit:cover;display:grid;place-items:center;flex:0 0 auto;font-family:var(--display);font-weight:600;font-size:2rem;color:#fff}
+.person .nm{font-family:var(--display);font-size:1.45rem;font-weight:600}
 .person .rl{color:var(--muted)}
-.callbtn{display:inline-flex;margin-top:8px;text-decoration:none;background:var(--ok);color:#fff;border-radius:14px;padding:10px 18px;font-weight:700;font-size:1.15rem}
-.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-.faces button{border:3px solid var(--line);background:var(--card);border-radius:22px;padding:18px 6px;font-size:1.2rem;font-weight:700}
-.faces .e{display:block;font-size:4.5rem;line-height:1.1}
+.person .av svg{width:46px;height:46px}
+.callbtn{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;margin-top:10px;text-decoration:none;background:var(--ok);color:#fff;border:none;border-radius:16px;padding:10px 20px;font-family:var(--display);font-weight:600;font-size:1.1rem}
+.callbtn svg{width:22px;height:22px}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.faces button{border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow);border-radius:24px;padding:20px 6px 16px;font-family:var(--display);font-size:1.2rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:10px}
+.faces svg{width:min(110px,80%);height:auto}
 
 /* ---------- Modals ---------- */
-.overlay{position:fixed;inset:0;background:rgba(10,16,28,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
-.modal{background:var(--card);color:var(--ink);border-radius:26px;max-width:640px;width:100%;max-height:92dvh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-.modal h2{margin:0 0 12px;font-size:1.6rem}
+.overlay{position:fixed;inset:0;background:rgba(18,23,31,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:var(--card);color:var(--ink);border-radius:28px;max-width:640px;width:100%;max-height:92dvh;overflow:auto;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.modal h2{margin:0 0 12px;font-family:var(--display);font-weight:600;font-size:1.55rem}
 .alert{text-align:center}
-.alert .e{font-size:6rem}
-.alert .ttl{font-size:2.4rem;font-weight:700;margin:10px 0}
-.alert .msg{font-size:1.5rem;margin-bottom:20px}
+.alert .bigic{width:120px;height:120px;border-radius:32%;margin:0 auto;display:grid;place-items:center;background:color-mix(in srgb,var(--c,#2F6FA8) 13%,var(--card));color:var(--c,#2F6FA8)}
+.alert .bigic svg{width:64px;height:64px}
+.alert .bigic.art{background:none;width:150px;height:150px}.alert .bigic.art svg{width:150px;height:150px}
+.alert .ttl{font-family:var(--display);font-size:2.3rem;font-weight:600;margin:14px 0 6px;letter-spacing:-.02em}
+.alert .msg{font-size:1.45rem;margin-bottom:20px}
 .alert .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:16px auto 0}
-.pinpad button{font-size:1.6rem;padding:16px;border-radius:16px;border:2px solid var(--line);background:var(--soft)}
-.pindots{display:flex;gap:14px;justify-content:center;margin:10px 0}
-.pindots span{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink)}
+.pinpad button{font-family:var(--display);font-size:1.6rem;padding:16px;border-radius:18px;border:1px solid var(--line);background:var(--soft)}
+.pindots{display:flex;gap:14px;justify-content:center;margin:12px 0}
+.pindots span{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink)}
 .pindots span.on{background:var(--ink)}
 
 /* ---------- Carer settings ---------- */
 #settings{position:fixed;inset:0;background:var(--bg);display:flex;z-index:40;font-size:16px}
-#settings nav{width:250px;flex:0 0 auto;background:var(--card);border-right:2px solid var(--line);overflow:auto;padding:16px 10px calc(16px + env(safe-area-inset-bottom))}
-#settings nav h2{font-size:1.1rem;margin:4px 10px 12px}
-#settings nav button{display:flex;gap:10px;width:100%;text-align:left;border:none;background:transparent;padding:11px 12px;border-radius:12px;font-size:1rem}
-#settings nav button.on{background:var(--accent);color:#fff}
-body.theme-contrast #settings nav button.on{color:#000}
-#settings main{flex:1;overflow:auto;padding:22px 26px 60px}
-#settings main h1{margin:0 0 4px;font-size:1.7rem}
-#settings .intro{color:var(--muted);margin:0 0 18px}
+#settings nav{width:260px;flex:0 0 auto;background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:18px 12px calc(16px + env(safe-area-inset-bottom))}
+#settings nav h2{font-family:var(--display);font-weight:600;font-size:1.15rem;margin:4px 10px 14px;display:flex;gap:8px;align-items:center}
+#settings nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:none;background:transparent;padding:10px 12px;border-radius:12px;font-size:1rem;color:var(--ink)}
+#settings nav button .i{color:var(--muted)}
+#settings nav button.on{background:color-mix(in srgb,var(--accent) 12%,var(--card));color:var(--accent);font-weight:700}
+#settings nav button.on .i{color:var(--accent)}
+#settings main{flex:1;overflow:auto;padding:26px 30px 60px}
+#settings main h1{margin:0 0 4px;font-family:var(--display);font-weight:600;font-size:1.75rem;letter-spacing:-.01em}
+#settings h2.sh{font-family:var(--display);font-weight:600;font-size:1.15rem;margin:20px 0 8px}
+#settings .intro{color:var(--muted);margin:0 0 18px;max-width:70ch}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 18px}
 label.f{display:flex;flex-direction:column;gap:5px;font-weight:700;font-size:.95rem}
 label.f span.h{font-weight:400;color:var(--muted);font-size:.85rem}
-input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=time],input[type=url],input[type=password],select,textarea{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:1rem}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=time],input[type=url],input[type=password],select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:1rem}
 textarea{min-height:90px;resize:vertical}
 label.chk{display:flex;align-items:center;gap:10px;font-weight:400}
-label.chk input{width:22px;height:22px}
-.btn{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;font-weight:700;font-size:.95rem}
+label.chk input{width:22px;height:22px;accent-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;font-weight:700;font-size:.95rem;color:var(--ink);text-decoration:none;min-height:44px}
+.btn .i{width:1.1em;height:1.1em}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 body.theme-contrast .btn.primary{color:#000}
 .btn.danger{color:var(--danger);border-color:var(--danger)}
-.btn.small{padding:6px 11px;font-size:.85rem}
+.btn.small{padding:6px 11px;font-size:.85rem;min-height:38px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .list{display:flex;flex-direction:column;gap:8px}
-.item{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px}
+.item{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
 .item .grow{flex:1;min-width:0}
 .item .t1{font-weight:700}
 .item .t2{color:var(--muted);font-size:.9rem}
-.item .sw{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex:0 0 auto;overflow:hidden}
+.item .sw{width:44px;height:44px;border-radius:30%;display:grid;place-items:center;flex:0 0 auto;overflow:hidden;background:color-mix(in srgb,var(--c,#5B6472) 13%,var(--card));color:var(--c,#5B6472)}
+.item .sw svg{width:24px;height:24px}
 .item .sw img{width:100%;height:100%;object-fit:cover}
-.handle{cursor:grab;touch-action:none;font-size:1.4rem;padding:4px 8px;color:var(--muted);user-select:none}
+.handle{cursor:grab;touch-action:none;padding:4px 6px;color:var(--muted);user-select:none;display:grid;place-items:center}
+.handle svg{width:24px;height:24px}
 .item.dragging{opacity:.6;outline:3px dashed var(--accent)}
-.seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{border:none;background:var(--card);padding:7px 12px;font-size:.88rem}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:none;background:transparent;padding:7px 12px;font-size:.88rem;color:var(--ink)}
 .seg button.on{background:var(--accent);color:#fff}
 body.theme-contrast .seg button.on{color:#000}
-.swatches{display:flex;gap:6px;flex-wrap:wrap}
-.swatches button{width:34px;height:34px;border-radius:9px;border:3px solid transparent}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:38px;height:38px;border-radius:12px;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
 .swatches button.on{border-color:var(--ink)}
-.emojis{display:flex;gap:4px;flex-wrap:wrap;max-height:150px;overflow:auto}
-.emojis button{font-size:1.5rem;border:2px solid transparent;background:var(--soft);border-radius:8px;width:44px;height:44px}
-.emojis button.on{border-color:var(--accent)}
-.note{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:.92rem;margin:10px 0}
-.note.warn{border-left:5px solid var(--warn)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;max-height:190px;overflow:auto;padding:2px}
+.icons button{height:48px;border:2px solid transparent;background:var(--soft);border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.icons button svg{width:24px;height:24px}
+.icons button.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.note{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:.92rem;margin:12px 0}
+.note.warn{border-left:4px solid var(--warn)}
 .tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .tbl th,.tbl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-.chart{width:100%;height:auto;background:var(--card);border:2px solid var(--line);border-radius:14px}
+.chart{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.88rem;margin:6px 0}
 .legend i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .scale5{display:flex;gap:6px}
-.scale5 button{flex:1;border:2px solid var(--line);background:var(--card);border-radius:10px;padding:6px 2px;font-size:.8rem}
+.scale5 button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 2px;font-size:.8rem;min-height:40px}
 .scale5 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.preview{border:2px dashed var(--line);border-radius:18px;padding:10px;height:300px;display:grid;gap:8px}
-.preview .tile{border-radius:12px;padding:2%}
-.preview .tile .lb{margin-top:2cqmin}
+.preview{border:2px dashed var(--line);border-radius:20px;padding:10px;height:320px;display:grid;gap:8px;background:var(--bg)}
+.pt{background:var(--card);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;font-weight:700;line-height:1.1;text-align:center;padding:4px;overflow:hidden;min-width:0;min-height:0}
+.pt.w2{grid-column:span 2}.pt.big{grid-column:span 2;grid-row:span 2}
+.pc{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,var(--card));color:var(--c);overflow:hidden}
+.pc svg{width:17px;height:17px}.pc img{width:100%;height:100%;object-fit:cover}.pc .emo{font-size:14px}
+body.tiles-bold .pt{background:var(--c);color:#fff;border-color:transparent}body.tiles-bold .pc{background:rgba(255,255,255,.2);color:#fff}
+.steps .sw.done{background:var(--ok);color:#fff}
 .mobnav{display:none}
 @media (max-width:760px){
   #settings{flex-direction:column}
   #settings nav{display:none}
-  .mobnav{display:block;margin-bottom:14px}
+  .mobnav{display:flex;margin-bottom:14px}
   #settings main{padding:16px 14px 60px}
-  .orient .clock{font-size:1.8rem}
+  .orient .clock{font-size:1.9rem}
   .orient .hello{font-size:1.3rem}
   .orient .date{font-size:1rem}
-  .orient .wx{display:none}
-  .orient .photo{display:none}
-  .agenda li{font-size:1.15rem}
-  .agenda .t{min-width:84px}
+  .orient .wx,.orient .photo{display:none}
+  .topbar h1{font-size:1.5rem}
+  .bigbtn{padding:10px 14px;min-height:56px;font-size:1rem}
+  .bigbtn .bl{display:none}
+  .agenda li{font-size:1.15rem;gap:12px}
+  .agenda .t{min-width:80px}
+  .agenda .aic{width:44px;height:44px}
   .faces{grid-template-columns:repeat(3,1fr)}
 }
 #printArea{display:none}
@@ -205,20 +277,6 @@ body.theme-contrast .seg button.on{color:#000}
    ========================================================= */
 
 const KEY = 'myday.v1';
-const PALETTE = ['#1F5FAD','#0F6E6E','#2E6B30','#6B3FA0','#A23B72','#B4470A','#B3261E','#37474F','#7A5200','#1B2A41'];
-const EMOJIS = ['☀️','📅','⏰','🌤️','💬','👤','🙂','💊','🍽️','🚶','🏠','🚪','📞','❤️','👩','👨','👵','👴','👧','👦','🐶','🐱','🌳','🛁','🛏️','📺','📻','🎵','📖','🧺','🗑️','🚗','🚌','☕','🍎','💧','🔑','👓','🦷','⛪','🎂','🏥','🧩','🌷','⚽','🎣','✂️','🧸'];
-const TILE_TYPES = {
-  today:{label:'My Day',icon:'☀️',color:'#1F5FAD'},
-  weather:{label:'Weather',icon:'🌤️',color:'#0F6E6E'},
-  reminders:{label:'Reminders',icon:'⏰',color:'#B4470A'},
-  calendar:{label:'Calendar',icon:'📅',color:'#6B3FA0'},
-  messages:{label:'My Messages',icon:'💬',color:'#A23B72'},
-  about:{label:'About Me',icon:'👤',color:'#37474F'},
-  people:{label:'My People',icon:'📞',color:'#2E6B30'},
-  feel:{label:'How I Feel',icon:'🙂',color:'#7A5200'},
-  clock:{label:'Clock',icon:'🕰️',color:'#1B2A41'}
-};
-const REM_TYPES = {medication:'💊',meal:'🍽️',appointment:'🏥',activity:'🚶',household:'🏠',drink:'💧',sleep:'🛏️',other:'⏰'};
 const WEEKDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const DAYNAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -243,6 +301,120 @@ function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]
 function longDate(d){return `${DAYNAMES[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`}
 function partOfDay(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening'}
 function dayLabel(ds){const t=ymd(new Date());if(ds===t)return 'Today';if(ds===ymd(addDays(new Date(),1)))return 'Tomorrow';return longDate(parseYmd(ds))}
+
+const PALETTE = ['#2F6FA8','#2C7F86','#3F7D5C','#7A4E9C','#B4506F','#C0623B','#B3261E','#4B5868','#9A7316','#24375A'];
+const OLD_PALETTE = ['#1F5FAD','#0F6E6E','#2E6B30','#6B3FA0','#A23B72','#B4470A','#B3261E','#37474F','#7A5200','#1B2A41'];
+/* Line icons, 24x24, drawn for this app */
+const IC = {
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17.5h2"/>',
+  bell:'<path d="M6 9.5a6 6 0 0 1 12 0c0 5.5 2.5 7.5 2.5 7.5h-17S6 15 6 9.5z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  cloudSun:'<path d="M10 3.5v1.5M4.6 5.6l1 1M15.4 5.6l-1 1M3 11h1.5"/><path d="M6.8 12.2a3.6 3.6 0 0 1 6.4-3"/><path d="M8.5 20h8.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.4 1.5 2.8 2.8 0 0 0 .6 5.5z"/>',
+  cloud:'<path d="M7 19h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 11.5 3.8 3.8 0 0 0 7 19z"/>',
+  message:'<path d="M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-9l-5 4V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M9 9.5v2M12 8v5M15 9.5v2"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  phone:'<path d="M5 3.5h3.5l2 5-2.5 1.6a11 11 0 0 0 5.9 5.9l1.6-2.5 5 2V19a2 2 0 0 1-2 2A17 17 0 0 1 3 5.5a2 2 0 0 1 2-2z"/>',
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14.5a5 5 0 0 0 8 0M9 9.5h.01M15 9.5h.01"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  pill:'<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.6 8.6l6.8 6.8"/>',
+  meal:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1.5-3 4-3 7h3"/>',
+  walk:'<circle cx="13" cy="4.5" r="2"/><path d="M10 21l2-6 3 3v3M8 12l2-4 4 1 2 3 3 1M12 15l-1-6"/>',
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/>',
+  door:'<path d="M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17M3 21h18M15 12h.01"/>',
+  heart:'<path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z"/>',
+  drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  bed:'<path d="M3 19V6M3 14h18v5M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
+  stethoscope:'<path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2M15 8l2 2"/>',
+  car:'<path d="M4 17v-4l2-5h12l2 5v4zM4 13h16"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/>',
+  cup:'<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zM17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  flower:'<circle cx="12" cy="8" r="2.2"/><path d="M12 5.8c0-3 4-3 3.5.2M12 5.8c0-3-4-3-3.5.2M9.8 8c-3 0-3 4 .2 3.5M14.2 8c3 0 3 4-.2 3.5M12 10.5V21M12 17c-2 0-4-1-5-3M12 18.5c2 0 4-1 5-3"/>',
+  paw:'<circle cx="6.5" cy="10" r="1.7"/><circle cx="10" cy="6" r="1.7"/><circle cx="14" cy="6" r="1.7"/><circle cx="17.5" cy="10" r="1.7"/><path d="M12 11.5c-3 0-5 3.5-5 5.5s2 2.5 5 2.5 5-.5 5-2.5-2-5.5-5-5.5z"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13"/>',
+  tv:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2.5l3 3.5 3-3.5"/>',
+  bin:'<path d="M4 7h16M10 3h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 13.6a5 5 0 0 1 5.5 5"/>',
+  star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  scissors:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.2 8.2L20 20M8.2 15.8L20 4"/>',
+  gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z"/>',
+  shower:'<path d="M4 21V7a4 4 0 0 1 8 0"/><path d="M9 9h6M10 13v.01M13 13v.01M16 13v.01M11 16v.01M14 16v.01M12 19v.01M15 19v.01"/>',
+  glasses:'<circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14h4M3 14l1.5-6h2M21 14l-1.5-6h-2"/>',
+  shirt:'<path d="M8 3L3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0z"/>',
+  umbrella:'<path d="M3 12a9 9 0 0 1 18 0zM12 12v6.5a2 2 0 0 0 4 0"/>',
+  speaker:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  pin:'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+  alert:'<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4M12 17h.01"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M2.5 12h3M18.5 12h3M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  layout:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+  palette:'<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5S14 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  chart:'<path d="M4 4v16h16M7 14l4-4 3 3 5-6"/>',
+  share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  upload:'<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+  print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  flask:'<path d="M9 3h6M10 3v6l-5 10a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2l-5-10V3M7.5 15h9"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+  up:'<path d="M6 15l6-6 6 6"/>',
+  down:'<path d="M6 9l6 6 6-6"/>',
+  grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3.2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3h3M4 13a8 8 0 0 0 14.6 4.5M20 20v-3h-3"/>',
+  ambulance:'<path d="M3 17V7h11v10M14 10h4l3 4v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M8.5 9.5v4M6.5 11.5h4"/>'
+};
+const ICON_CHOICES = ['sun','calendar','bell','cloudSun','message','user','people','phone','smile','clock','pill','meal','cup','drop','walk','home','door','key','bed','shower','stethoscope','heart','car','music','tv','book','flower','paw','bin','glasses','shirt','umbrella','gift','star','scissors','camera'];
+const EMOJI_TO_IC = {'☀️':'sun','📅':'calendar','⏰':'bell','🌤️':'cloudSun','💬':'message','👤':'user','📞':'phone','🙂':'smile','🕰️':'clock','👩':'user','👨':'user','👵':'user','👴':'user','🚪':'door','💊':'pill','🍽️':'meal','🚶':'walk','🏠':'home','💧':'drop','🛏️':'bed','🏥':'stethoscope','🎳':'star','✂️':'scissors','❤️':'heart','🐶':'paw','🐱':'paw','🚗':'car','☕':'cup','🎵':'music','📺':'tv','📖':'book','🌷':'flower','🗑️':'bin','🔑':'key','👓':'glasses','🎂':'gift','🛁':'shower'};
+function svg(k,cls='i'){ return IC[k]?`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`:''; }
+function icon(v){ if(!v) return svg('star',''); if(IC[v]) return svg(v,''); if(String(v).startsWith('data:')) return `<img src="${v}" alt="">`; return `<span class="emo">${esc(v)}</span>`; }
+/* Coloured weather pictures, 64x64 */
+function wxArt(code){
+  const sun=(x,y,r)=>`<g stroke="#F2A93B" stroke-width="3.5" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return `<line x1="${x+c*(r+5)}" y1="${y+s*(r+5)}" x2="${x+c*(r+10)}" y2="${y+s*(r+10)}"/>`}).join('')}</g><circle cx="${x}" cy="${y}" r="${r}" fill="#F7B84B"/>`;
+  const cloud=(dy=0,f='#E3E8EF',s='#A7B3C3')=>`<path transform="translate(0 ${dy})" d="M19 50h27a10.5 10.5 0 0 0 1.6-20.9A14.5 14.5 0 0 0 20.2 32.5 8.8 8.8 0 0 0 19 50z" fill="${f}" stroke="${s}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  const rain=`<g stroke="#3C83C6" stroke-width="3.5" stroke-linecap="round"><line x1="24" y1="50" x2="21" y2="58"/><line x1="33" y1="50" x2="30" y2="58"/><line x1="42" y1="50" x2="39" y2="58"/></g>`;
+  let k='sun';
+  if(code===1||code===2) k='partly'; else if(code===3) k='cloud'; else if(code===45||code===48) k='fog';
+  else if((code>=51&&code<=67)||(code>=80&&code<=82)) k='rain'; else if((code>=71&&code<=77)||code===85||code===86) k='snow'; else if(code>=95) k='storm'; else if(code!==0) k='cloud';
+  const body={
+    sun:sun(32,32,12),
+    partly:sun(24,24,9)+cloud(4),
+    cloud:cloud(-2),
+    fog:cloud(-8)+`<g stroke="#A7B3C3" stroke-width="3.5" stroke-linecap="round"><line x1="14" y1="50" x2="50" y2="50"/><line x1="20" y1="57" x2="44" y2="57"/></g>`,
+    rain:cloud(-8)+rain,
+    snow:cloud(-8)+`<g fill="#8FB8E0"><circle cx="23" cy="53" r="2.6"/><circle cx="32" cy="57" r="2.6"/><circle cx="41" cy="53" r="2.6"/></g>`,
+    storm:cloud(-8,'#CFD6E0','#8995A6')+`<path d="M34 44l-7 10h6l-3 8 9-12h-6l3-6z" fill="#F7B84B" stroke="#E39A2B" stroke-width="1.5" stroke-linejoin="round"/>`
+  }[k];
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
+}
+function faceArt(v){
+  const c={5:'#3F7D5C',4:'#6E9A45',3:'#B88A1E',2:'#C0623B',1:'#2F6FA8'}[v];
+  const m={5:'M20 37q12 13 24 0',4:'M21 38q11 7 22 0',3:'M22 40h20',2:'M21 44q11-7 22 0',1:'M20 45q12-11 24 0'}[v];
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="3"/><circle cx="23" cy="26" r="3.2" fill="${c}"/><circle cx="41" cy="26" r="3.2" fill="${c}"/><path d="${m}" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/>${v===1?'<path d="M41 32q-2 5 0 7q2-2 0-7z" fill="#3C83C6"/>':''}</svg>`;
+}
+const TILE_TYPES = {
+  today:{label:'My Day',icon:'sun',color:'#2F6FA8'},
+  weather:{label:'Weather',icon:'cloudSun',color:'#2C7F86'},
+  reminders:{label:'Reminders',icon:'bell',color:'#C0623B'},
+  calendar:{label:'Calendar',icon:'calendar',color:'#7A4E9C'},
+  messages:{label:'My Messages',icon:'message',color:'#B4506F'},
+  about:{label:'About Me',icon:'user',color:'#4B5868'},
+  people:{label:'My People',icon:'phone',color:'#3F7D5C'},
+  feel:{label:'How I Feel',icon:'smile',color:'#9A7316'},
+  clock:{label:'Clock',icon:'clock',color:'#24375A'}
+};
+const REM_TYPES = {medication:'pill',meal:'meal',appointment:'stethoscope',activity:'walk',household:'home',drink:'drop',sleep:'bed',other:'bell'};
+const REM_COLORS = {medication:'#B4506F',meal:'#C0623B',appointment:'#7A4E9C',activity:'#3F7D5C',household:'#4B5868',drink:'#2F6FA8',sleep:'#24375A',other:'#9A7316'};
 
 /* ---------- state ---------- */
 function defaultTiles(){
@@ -294,7 +466,16 @@ function load(){
     S.person=Object.assign(defaults().person,o.person||{});
     S.voice=Object.assign(defaults().voice,o.voice||{});
   }catch(e){S=d}
+  migrate();
 }
+function migrate(){
+  const col=c=>{ const i=OLD_PALETTE.indexOf(c); return i>=0?PALETTE[i]:c; };
+  const ic=v=>EMOJI_TO_IC[v]||v;
+  (S.tiles||[]).forEach(t=>{ t.icon=ic(t.icon); t.color=col(t.color); if(TILE_TYPES[t.type]&&t.icon&&!IC[t.icon]&&!String(t.icon).startsWith('data:')) t.icon=TILE_TYPES[t.type].icon; });
+  (S.messages||[]).forEach(m=>{ m.icon=ic(m.icon); m.color=col(m.color); });
+  (S.events||[]).forEach(e=>{ e.icon=ic(e.icon); });
+}
+function applyLook(){ document.body.className='theme-'+S.theme+(S.tileStyle==='bold'?' tiles-bold':''); }
 let saveTimer;
 function save(){ clearTimeout(saveTimer); saveTimer=setTimeout(()=>{ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save. The device storage may be full.')} },150); }
 
@@ -368,8 +549,8 @@ function evOccursOn(e,ds){
 }
 function itemsFor(ds){
   const out=[];
-  S.events.forEach(e=>{ if(evOccursOn(e,ds)) out.push({kind:'event',id:e.id,time:e.time||'',title:e.title,who:e.who,where:e.where,notes:e.notes,icon:e.icon||'📅'}); });
-  S.reminders.forEach(r=>{ if(remOccursOn(r,ds)) out.push({kind:'rem',id:r.id,time:r.time||'',title:r.title,notes:r.message,icon:REM_TYPES[r.type]||'⏰',done:!!(S.done[ds]&&S.done[ds][r.id])}); });
+  S.events.forEach(e=>{ if(evOccursOn(e,ds)) out.push({kind:'event',id:e.id,time:e.time||'',title:e.title,who:e.who,where:e.where,notes:e.notes,icon:e.icon||'calendar'}); });
+  S.reminders.forEach(r=>{ if(remOccursOn(r,ds)) out.push({kind:'rem',id:r.id,time:r.time||'',title:r.title,notes:r.message,type:r.type,icon:REM_TYPES[r.type]||'bell',done:!!(S.done[ds]&&S.done[ds][r.id])}); });
   return out.sort((a,b)=>(a.time||'00:00').localeCompare(b.time||'00:00'));
 }
 function nextItem(){
@@ -379,18 +560,18 @@ function nextItem(){
 
 /* ---------- weather ---------- */
 const WX = c=>{
-  if(c===0) return ['☀️','Sunny'];
-  if(c===1) return ['🌤️','Mostly sunny'];
-  if(c===2) return ['⛅','Partly cloudy'];
-  if(c===3) return ['☁️','Cloudy'];
-  if(c===45||c===48) return ['🌫️','Foggy'];
-  if(c>=51&&c<=57) return ['🌦️','Light drizzle'];
-  if(c>=61&&c<=67) return ['🌧️','Rain'];
-  if(c>=71&&c<=77) return ['❄️','Snow'];
-  if(c>=80&&c<=82) return ['🌦️','Showers'];
-  if(c>=85&&c<=86) return ['🌨️','Snow showers'];
-  if(c>=95) return ['⛈️','Storms'];
-  return ['🌡️','Weather'];
+  if(c===0) return ['','Sunny'];
+  if(c===1) return ['','Mostly sunny'];
+  if(c===2) return ['','Partly cloudy'];
+  if(c===3) return ['','Cloudy'];
+  if(c===45||c===48) return ['','Foggy'];
+  if(c>=51&&c<=57) return ['','Light drizzle'];
+  if(c>=61&&c<=67) return ['','Rain'];
+  if(c>=71&&c<=77) return ['','Snow'];
+  if(c>=80&&c<=82) return ['','Showers'];
+  if(c>=85&&c<=86) return ['','Snow showers'];
+  if(c>=95) return ['','Storms'];
+  return ['','Weather'];
 };
 async function getWeather(force){
   const c=S.weatherCache;
@@ -410,7 +591,7 @@ function wxToday(w){ return w&&w.days&&w.days[0]?w.days[0]:null; }
 let view='home';
 function go(v){ view=v; hush(); render(); }
 function render(){
-  document.body.className='theme-'+S.theme;
+  applyLook();
   document.documentElement.style.setProperty('--scale',S.scale);
   const app=$('#app');
   const views={home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
@@ -420,36 +601,57 @@ function render(){
 }
 
 /* ---------- home ---------- */
-function liveText(t){
-  if(!t.live) return '';
-  const w=S.weatherCache;
+function shortWear(t){ const s=clothingFor(t); return s.split(/(?<=[.!])\s/)[0]||s; }
+function liveData(t){
+  if(!t.live) return null;
+  const w=S.weatherCache, hm=nowHM(), ds=ymd(new Date());
   switch(t.type){
-    case 'today': { const n=nextItem(); return n?`Next: ${fmtTime(n.time)} ${n.title}`:'Nothing else planned today'; }
-    case 'weather': { const d=wxToday(w); return w?`${w.now}° now, top of ${d?d.max:w.now}°`:''; }
-    case 'reminders': { const n=itemsFor(ymd(new Date())).filter(i=>i.kind==='rem'&&!i.done&&(i.time||'23:59')>=nowHM())[0]; return n?`${fmtTime(n.time)} ${n.title}`:'All done for now'; }
-    case 'calendar': { for(let i=0;i<14;i++){const ds=ymd(addDays(new Date(),i));const ev=itemsFor(ds).find(x=>x.kind==='event'&&(i>0||(x.time||'23:59')>=nowHM()));if(ev)return `${i===0?'Today':i===1?'Tomorrow':DAYNAMES[parseYmd(ds).getDay()]}: ${ev.title}`;} return 'Nothing coming up'; }
-    case 'clock': return longDate(new Date());
-    case 'messages': return S.messages.length?`${S.messages.length} message${S.messages.length>1?'s':''}`:'';
-    default: return '';
+    case 'today':{
+      const left=itemsFor(ds).filter(i=>!i.done&&(i.time||'23:59')>=hm);
+      const tm=itemsFor(ymd(addDays(new Date(),1)))[0];
+      const tmText=tm?`Tomorrow: ${tm.time?fmtTime(tm.time)+' ':''}${tm.title}`:'Nothing else planned';
+      if(!left.length) return {done:'All done for today',sub:tmText};
+      if(t.size==='big'||t.size==='w2'){ return {list:left.slice(0,t.size==='big'?4:3)}; }
+      const n=left[0]; return {hero:fmtTime(n.time),sub:n.title+(n.who?`, with ${n.who}`:'')};
+    }
+    case 'weather':{ if(!w) return {sub:'Checking the weather'}; const d=wxToday(w); return {hero:`${w.now}°`,art:wxArt(w.code),sub:shortWear(d?d.max:w.now)}; }
+    case 'reminders':{ const n=itemsFor(ds).filter(i=>i.kind==='rem'&&!i.done&&(i.time||'23:59')>=hm)[0]; return n?{hero:fmtTime(n.time),sub:n.title}:{sub:'All done for now'}; }
+    case 'calendar':{ for(let i=0;i<14;i++){const d=ymd(addDays(new Date(),i));const ev=itemsFor(d).find(x=>x.kind==='event'&&(i>0||(x.time||'23:59')>=hm));if(ev)return {hero:i===0?'Today':i===1?'Tomorrow':DAYNAMES[parseYmd(d).getDay()].slice(0,3),sub:`${ev.time?fmtTime(ev.time)+' ':''}${ev.title}`};} return {sub:'Nothing coming up'}; }
+    case 'clock': return {hero:clockNow(),sub:longDate(new Date()),clock:true};
+    case 'messages': return S.messages.length?{sub:`${S.messages.length} message${S.messages.length>1?'s':''} to play`}:null;
+    case 'people':{ const c=S.contacts.filter(x=>x.showPerson!==false).slice(0,4); return c.length?{avs:c,sub:'Tap to call'}:null; }
+    case 'about': return S.person.name?{sub:S.person.name}:null;
+    case 'feel': return {sub:'Tap to say how you are'};
+    default: return null;
   }
 }
+const initials=n=>String(n||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase();
 function tileHTML(t,opts={}){
-  const live=liveText(t);
-  const isClock=t.type==='clock';
-  const pic=t.image?`<img class="ph" src="${t.image}" alt="">`:`<div class="ic" aria-hidden="true">${isClock?'':esc(t.icon)}</div>`;
-  const clockBig=isClock?`<div class="lb js-clock" style="font-size:clamp(24px,24cqmin,120px)">${clockNow()}</div>`:'';
-  const say=[t.label,live].filter(Boolean).join('. ');
-  return `<button class="tile ${t.size==='w2'?'w2':t.size==='big'?'big':''} ${live?'has-live':''}" style="--c:${t.color}" data-act="${opts.noact?'':'tile'}" data-id="${t.id}" data-say="${esc(isClock?'The time is '+clockNow()+'. '+longDate(new Date()):say)}">
-    ${isClock?clockBig:pic}<div class="lb">${isClock?'':esc(t.label)}</div>${live?`<div class="live">${esc(live)}</div>`:''}${t.type==='message'?'<span class="play">▶</span>':''}</button>`;
+  const L=liveData(t);
+  const isMsg=t.type==='message';
+  const photo=t.image||(t.type==='about'&&S.person.photo);
+  const chip=`<span class="chip">${photo?`<img src="${photo}" alt="">`:icon(t.icon)}</span>`;
+  const hasHero=L&&(L.hero||L.list||L.done);
+  const cls=['tile',t.size==='w2'?'w2':t.size==='big'?'big':'',hasHero?'':'plain',photo&&!hasHero?'photo':''].join(' ');
+  let say=t.label; if(L){ if(L.hero) say+='. '+L.hero; if(L.sub&&!L.done) say+='. '+L.sub; if(L.list) say+='. '+L.list.map(i=>fmtTime(i.time)+', '+i.title).join('. '); if(L.done) say+='. '+L.done+'. '+L.sub; }
+  if(L&&L.clock) say='The time is '+clockNow()+'. '+longDate(new Date());
+  const play=isMsg?`<span class="pill">${svg('play')}Play</span>`:'';
+  let body;
+  if(hasHero){
+    const heroHTML=L.done?`<div class="done-hero">${svg('check','')}${esc(L.done)}</div><div class="sub">${esc(L.sub)}</div>`:L.list?`<ul class="tl">${L.list.map(i=>`<li><b>${fmtTime(i.time)}</b><span>${esc(i.title)}</span></li>`).join('')}</ul>`
+      :`<div class="hero ${L.clock?'js-clock':''}">${L.art||''}${esc(L.hero)}</div>${L.sub?`<div class="sub">${esc(L.sub)}</div>`:''}`;
+    body=`<div class="t-top">${chip}<div class="lb">${esc(t.label)}</div>${play}</div><div class="t-body">${heroHTML}</div>`;
+  } else {
+    const avs=L&&L.avs?`<div class="avs">${L.avs.map((c,i)=>`<span style="--c:${PALETTE[(i*3)%PALETTE.length]}">${c.photo?`<img src="${c.photo}" alt="">`:esc(initials(c.name))}</span>`).join('')}</div>`:'';
+    body=`<div class="t-top">${chip}${play}</div><div class="t-body">${avs}<div class="lb">${esc(t.label)}</div>${L&&L.sub?`<div class="sub">${esc(L.sub)}</div>`:''}</div>`;
+  }
+  return `<button class="${cls}" style="--c:${t.color}" data-act="${opts.noact?'':'tile'}" data-id="${t.id}" data-say="${esc(say)}">${body}</button>`;
 }
 function homeTiles(){
-  const msgTiles=S.messages.filter(m=>m.onHome).map(m=>({id:'m_'+m.id,type:'message',msgId:m.id,label:m.label,icon:m.icon,image:m.image,color:m.color||'#A23B72',size:m.size||'n',show:true,live:false,order:m.order}));
-  const all=S.tiles.slice();
-  msgTiles.forEach(mt=>{ const at=S.tiles.findIndex(t=>t.id===mt.id); if(at<0) all.push(mt); });
-  // message tiles placed by their stored position in S.tiles if present
-  return all.map(t=>{ if(t.type==='msgref'){ const m=S.messages.find(x=>x.id===t.msgId); if(!m||!m.onHome) return null; return Object.assign({},t,{type:'message',label:m.label,icon:m.icon,image:m.image}); } return t; })
-    .filter(t=>t && t.show!==false && !(t.type==='msgref'));
+  return S.tiles.map(t=>{ if(t.type==='msgref'){ const m=S.messages.find(x=>x.id===t.msgId); if(!m||!m.onHome) return null; return Object.assign({},t,{type:'message',label:m.label,icon:m.icon,image:m.image,live:false}); } return t; })
+    .filter(t=>t && t.show!==false);
 }
+function clockHTML(){ const d=new Date(); return `${d.getHours()%12||12}:${pad(d.getMinutes())}<small>${d.getHours()>=12?'pm':'am'}</small>`; }
 function vHome(){
   const h=S.home, p=S.person;
   const name=p.preferred||p.name;
@@ -460,16 +662,20 @@ function vHome(){
     ${h.photo&&p.photo?`<img class="photo" src="${p.photo}" alt="">`:''}
     <div class="who">${h.greeting?`<div class="hello" data-say="Good ${partOfDay()}${name?', '+esc(name):''}">Good ${partOfDay()}${name?', '+esc(name):''}</div>`:''}
       <div class="date js-date" data-say="Today is ${longDate(new Date())}">${longDate(new Date())}</div></div>
-    ${h.weather?`<button class="wx js-wxchip" data-act="go" data-v="weather" data-say="Weather"><span class="e">🌡️</span><span>...</span></button>`:''}
-    ${h.clock?`<div class="clock js-clock" data-say="The time is ${clockNow()}">${clockNow()}</div>`:''}
+    ${h.weather?`<button class="wx js-wxchip hidden" data-act="go" data-v="weather" data-say="Weather"></button>`:''}
+    ${h.clock?`<div class="clock js-clockh" data-say="The time is ${clockNow()}">${clockHTML()}</div>`:''}
   </div>`:''}
   <div id="grid">${tiles.length?tiles.map(t=>tileHTML(t)).join(''):`<div class="card" style="grid-column:1/-1">No tiles are switched on. A carer can turn them on in settings.</div>`}</div>
-  <button class="carer-btn" data-act="carer" aria-label="Carer settings">🔒 Carer</button>`;
+  <button class="carer-btn" data-act="carer" aria-label="Carer settings">${svg('lock')}Carer</button>`;
 }
 function fitGrid(){
   const g=$('#grid'); if(!g) return;
   const tiles=$$('.tile',g); const n=tiles.length; if(!n) return;
+  tiles.forEach(t=>t.style.gridColumn='');
   const W=g.clientWidth, H=g.clientHeight, gap=parseFloat(getComputedStyle(g).gap)||14;
+  if(W<600){ g.style.gridTemplateColumns='repeat(2,minmax(0,1fr))'; g.style.gridTemplateRows=''; g.style.gridAutoRows='160px'; g.style.overflowY='auto'; g.style.paddingBottom='34px';
+    const lt=tiles[n-1]; if(lt.offsetLeft<W/3 && !lt.classList.contains('w2') && !lt.classList.contains('big')) lt.style.gridColumn='1 / -1'; return; }
+  g.style.overflowY=''; g.style.paddingBottom='';
   const units=tiles.reduce((s,t)=>s+(t.classList.contains('big')?4:t.classList.contains('w2')?2:1),0);
   const needs2=tiles.some(t=>t.classList.contains('w2')||t.classList.contains('big'));
   let best=null;
@@ -481,13 +687,11 @@ function fitGrid(){
     const score=Math.min(cw,ch*1.15) - Math.abs(Math.log(ar/1.25))*40 - waste*12;
     if(!best||score>best.score) best={c,r,score};
   }
-  if(!best) best={c:Math.max(2,Math.floor(W/140)),r:Math.ceil(units/Math.max(2,Math.floor(W/140)))};
-  const apply=(c,r)=>{ g.style.gridTemplateColumns=`repeat(${c},1fr)`; g.style.gridTemplateRows=`repeat(${r},1fr)`; g.style.gridAutoRows=`${(H-gap*(r-1))/r}px`; };
+  if(!best){ const c=Math.max(2,Math.floor(W/140)); best={c,r:Math.ceil(units/c)}; }
+  const apply=(c,r)=>{ g.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`; g.style.gridTemplateRows=`repeat(${r},1fr)`; g.style.gridAutoRows=`${(H-gap*(r-1))/r}px`; };
   let {c,r}=best; apply(c,r);
-  // dense packing can need an extra row; check and grow
   for(let k=0;k<4 && g.scrollHeight>g.clientHeight+2;k++){ r++; apply(c,r); }
-  // fill leftover space at the end by stretching the last tile across the row
-  const last=tiles[n-1]; last.style.gridColumn='';
+  const last=tiles[n-1];
   const cw=(W-gap*(c-1))/c; const col=Math.round(last.offsetLeft/(cw+gap));
   const span=last.classList.contains('w2')||last.classList.contains('big')?2:1;
   if(col+span<c && !tiles.some(t=>t!==last&&t.offsetTop>=last.offsetTop+last.offsetHeight-2)) last.style.gridColumn=`${col+1} / -1`;
@@ -496,7 +700,7 @@ window.addEventListener('resize',()=>{ if(view==='home') fitGrid(); });
 
 /* ---------- inner screens ---------- */
 function topbar(title,readText){
-  return `<div class="topbar"><button class="bigbtn" data-act="go" data-v="home" data-say="Home"><span class="e">🏠</span>Home</button><h1 data-say="${esc(title)}">${esc(title)}</h1>${readText!==false?`<button class="bigbtn primary" data-act="readscreen" data-say=""><span class="e">🔊</span>Read to me</button>`:''}</div>`;
+  return `<div class="topbar"><button class="bigbtn" data-act="go" data-v="home" data-say="Home">${svg('home','')}<span class="bl">Home</span></button><h1 data-say="${esc(title)}">${esc(title)}</h1>${readText!==false?`<button class="bigbtn primary" data-act="readscreen" data-say="">${svg('speaker','')}<span class="bl">Read to me</span></button>`:''}</div>`;
 }
 function morningText(){
   const ds=ymd(new Date()), items=itemsFor(ds), name=S.person.preferred||S.person.name;
@@ -509,18 +713,23 @@ function morningText(){
   return t;
 }
 function agendaHTML(items,ds,withDone=true){
-  if(!items.length) return `<p class="summary" data-say="Nothing is planned">Nothing is planned.</p>`;
-  return `<ul class="agenda">${items.map(i=>`<li class="${i.done?'done':''}" data-say="${esc((i.time?fmtTime(i.time)+'. ':'')+i.title+'. '+(i.who?i.who+' will take you. ':'')+(i.where?'At '+i.where+'. ':'')+(i.notes||''))}">
-    <span class="ico" aria-hidden="true">${esc(i.icon)}</span><span class="t">${i.time?fmtTime(i.time):'Any time'}</span>
-    <span class="what">${esc(i.title)}${i.who?`<span class="sub">${esc(i.who)} will take you</span>`:''}${i.where?`<span class="sub">📍 ${esc(i.where)}</span>`:''}${i.notes?`<span class="sub">${esc(i.notes)}</span>`:''}</span>
-    ${withDone&&i.kind==='rem'?`<button class="donebtn" data-act="done" data-id="${i.id}" data-ds="${ds}" data-say="${i.done?'Done':'Mark as done'}">${i.done?'✓ Done':'Done?'}</button>`:''}
-  </li>`).join('')}</ul>`;
+  if(!items.length) return `<p class="summary" data-say="Nothing is planned" style="margin:6px 4px">Nothing is planned.</p>`;
+  const isToday=ds===ymd(new Date()), hm=nowHM();
+  const nextId=isToday?(items.find(i=>!i.done&&(i.time||'23:59')>=hm)||{}).id:null;
+  return `<ul class="agenda">${items.map(i=>{
+    const past=isToday&&i.time&&i.time<hm&&!i.done&&i.kind==='event';
+    const col=i.kind==='rem'?(REM_COLORS[i.type]||'#2F6FA8'):'#7A4E9C';
+    return `<li class="${i.done?'done':''} ${i.id===nextId?'next':''} ${past?'past':''}" data-say="${esc((i.time?fmtTime(i.time)+'. ':'')+i.title+'. '+(i.who?i.who+' will take you. ':'')+(i.where?'At '+i.where+'. ':'')+(i.notes||''))}">
+    <span class="aic" style="--c:${col}">${icon(i.icon)}</span><span class="t">${i.time?fmtTime(i.time):'Any time'}</span>
+    <span class="what">${esc(i.title)}${i.id===nextId?'<span class="nb">Next</span>':''}${i.who?`<span class="sub2">${svg('user')}${esc(i.who)} will take you</span>`:''}${i.where?`<span class="sub2">${svg('pin')}${esc(i.where)}</span>`:''}${i.notes?`<span class="sub2">${esc(i.notes)}</span>`:''}</span>
+    ${withDone&&i.kind==='rem'?`<button class="donebtn" data-act="done" data-id="${i.id}" data-ds="${ds}" data-say="${i.done?'Done':'Mark as done'}">${i.done?svg('check')+'Done':'Done?'}</button>`:''}
+  </li>`;}).join('')}</ul>`;
 }
 function vToday(){
-  const ds=ymd(new Date());
+  const ds=ymd(new Date()), name=S.person.preferred||S.person.name, d=new Date();
   return `<div class="screen">${topbar('My Day')}<div class="scroll">
-   <div class="card"><div class="summary js-morning" data-say="${esc(morningText())}">${esc(morningText().split('. Here')[0].split('. You have')[0])}.</div>
-   <div class="js-wxline" style="margin-top:10px;font-size:1.3rem"></div></div>
+   <div class="card"><div class="lead js-morning" data-say="${esc(morningText())}">Good ${partOfDay()}${name?', '+esc(name):''}. Today is ${DAYNAMES[d.getDay()]} the ${ordinal(d.getDate())} of ${MONTHS[d.getMonth()]}.</div>
+   <div class="js-wxline"></div></div>
    <div class="card">${agendaHTML(itemsFor(ds),ds)}</div>
   </div></div>`;
 }
@@ -531,7 +740,7 @@ function vReminders(){
 function vCalendar(){
   let h='';
   for(let i=0;i<14;i++){ const ds=ymd(addDays(new Date(),i)); const it=itemsFor(ds).filter(x=>x.kind==='event'||i===0); if(!it.length&&i>1) continue;
-    h+=`<div class="card"><h2 class="dayhead" data-say="${esc(dayLabel(ds))}">${esc(dayLabel(ds))}${i<2?` <span style="color:var(--muted);font-weight:400;font-size:1.1rem">${longDate(parseYmd(ds))}</span>`:''}</h2>${agendaHTML(it,ds,i===0)}</div>`; }
+    h+=`<div class="card"><h2 class="dayhead" data-say="${esc(dayLabel(ds))}">${esc(dayLabel(ds))}${i<2?` <span style="color:var(--muted);font-weight:400;font-size:1.05rem;font-family:inherit">${longDate(parseYmd(ds))}</span>`:''}</h2>${agendaHTML(it,ds,i===0)}</div>`; }
   return `<div class="screen">${topbar('Calendar')}<div class="scroll">${h}</div></div>`;
 }
 function vWeather(){
@@ -541,48 +750,48 @@ function vWeather(){
 async function fillWeather(){
   const w=await getWeather();
   const chip=$('.js-wxchip');
-  if(chip){ if(w){ chip.innerHTML=`<span class="e">${WX(w.code)[0]}</span><span>${w.now}°</span>`; chip.dataset.say=`It is ${w.now} degrees and ${WX(w.code)[1].toLowerCase()}`;} else chip.classList.add('hidden'); }
-  if(view==='home'){ $$('.tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.type==='weather'&&t.live&&w){ const d=wxToday(w); const live=el.querySelector('.live')||el.appendChild(Object.assign(document.createElement('div'),{className:'live'})); live.textContent=`${w.now}° now, top of ${d?d.max:w.now}°`; el.classList.add('has-live'); if(!t.image) el.querySelector('.ic').textContent=WX(w.code)[0]; el.dataset.say=`Weather. ${w.now} degrees now. ${d?clothingFor(d.max):''}`; } }); }
+  if(chip){ if(w){ chip.innerHTML=`${wxArt(w.code)}<span>${w.now}°</span>`; chip.dataset.say=`It is ${w.now} degrees and ${WX(w.code)[1].toLowerCase()}`; chip.classList.remove('hidden'); } }
+  if(view==='home'&&w){ let changed=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.type==='weather'&&t.live){ el.outerHTML=tileHTML(t); changed=true; } }); if(changed) fitGrid(); }
   const big=$('.js-wxbig');
   if(big){
     if(!w){ big.textContent='The weather is not available right now. Check the internet connection.'; return; }
-    const d=wxToday(w), [e,desc]=WX(w.code), wear=clothingFor(d?d.max:w.now);
+    const d=wxToday(w), desc=WX(w.code)[1], wear=clothingFor(d?d.max:w.now);
     big.innerHTML=`<div class="wxbig" data-say="It is ${w.now} degrees and ${desc.toLowerCase()}. Today will reach ${d?d.max:w.now} degrees.">
-      <span class="e">${e}</span><div><div class="temp">${w.now}°</div><div class="desc">${desc}. Today ${d?d.min:''} to ${d?d.max:''}°</div></div></div>
-      <div class="wear" data-say="${esc(wear)}">👕 ${esc(wear)}</div>${d&&d.rain>=50&&S.rainNote?`<div class="wear" data-say="${esc(S.rainNote)}">☂️ ${esc(S.rainNote)}</div>`:''}`;
-    $('.js-wxdays').innerHTML=w.days.slice(1,5).map(d=>`<div class="card" data-say="${esc(DAYNAMES[parseYmd(d.date).getDay()]+'. '+WX(d.code)[1]+'. Up to '+d.max+' degrees.')}"><div style="font-weight:700;font-size:1.2rem">${DAYNAMES[parseYmd(d.date).getDay()]}</div><div class="e">${WX(d.code)[0]}</div><div style="font-size:1.4rem;font-weight:700">${d.max}°</div><div style="color:var(--muted)">${d.min}° low</div></div>`).join('');
+      ${wxArt(w.code)}<div><div class="temp">${w.now}°</div><div class="desc">${desc}. Today ${d?d.min:''} to ${d?d.max:''}°</div></div></div>
+      <div class="wear" data-say="${esc(wear)}">${svg('shirt','')}<span>${esc(wear)}</span></div>${d&&d.rain>=50&&S.rainNote?`<div class="wear" data-say="${esc(S.rainNote)}">${svg('umbrella','')}<span>${esc(S.rainNote)}</span></div>`:''}`;
+    $('.js-wxdays').innerHTML=w.days.slice(1,5).map(d=>`<div class="card" data-say="${esc(DAYNAMES[parseYmd(d.date).getDay()]+'. '+WX(d.code)[1]+'. Up to '+d.max+' degrees.')}"><div class="dayhead" style="font-size:1.15rem">${DAYNAMES[parseYmd(d.date).getDay()]}</div>${wxArt(d.code)}<div style="font-family:var(--display);font-size:1.6rem;font-weight:600">${d.max}°</div><div style="color:var(--muted)">${d.min}° low</div></div>`).join('');
   }
   const line=$('.js-wxline');
-  if(line&&w){ const d=wxToday(w); line.innerHTML=`${WX(w.code)[0]} <b>${d?d.max:w.now}° today.</b> ${esc(clothingFor(d?d.max:w.now))}`; const m=$('.js-morning'); if(m) m.dataset.say=morningText(); }
+  if(line&&w){ const d=wxToday(w); line.innerHTML=`<div class="wear">${wxArt(w.code)}<span>${d?d.max:w.now}° today. ${esc(clothingFor(d?d.max:w.now))}</span></div>`; const s=line.querySelector('.wear svg'); if(s){s.style.width='56px';s.style.height='56px'} const m=$('.js-morning'); if(m) m.dataset.say=morningText(); }
 }
 function vMessages(){
-  return `<div class="screen">${topbar('My Messages',false)}<div class="scroll">${S.messages.length?`<div class="msgs">${S.messages.map(m=>tileHTML({id:'m_'+m.id,type:'message',label:m.label,icon:m.icon,image:m.image,color:m.color||'#A23B72',size:'n',live:false})).join('')}</div>`:'<div class="card">No messages yet. A carer can record them in settings.</div>'}</div></div>`;
+  return `<div class="screen">${topbar('My Messages',false)}<div class="scroll">${S.messages.length?`<div class="msgs">${S.messages.map(m=>tileHTML({id:'m_'+m.id,type:'message',label:m.label,icon:m.icon,image:m.image,color:m.color||'#B4506F',size:'n',live:false})).join('')}</div>`:'<div class="card">No messages yet. A carer can record them in settings.</div>'}</div></div>`;
 }
 function vAbout(){
   const p=S.person,m=S.medical;
   return `<div class="screen">${topbar('About Me')}<div class="scroll">
-   <div class="card person" data-say="My name is ${esc(p.name)}. ${p.address?'I live at '+esc(p.address):''}">${p.photo?`<img src="${p.photo}" alt="">`:'<div class="av">👤</div>'}<div><div class="nm" style="font-size:1.8rem">${esc(p.name||'Name not set')}</div>${p.address?`<div class="rl" style="font-size:1.2rem">🏠 ${esc(p.address)}</div>`:''}</div></div>
+   <div class="card person" data-say="My name is ${esc(p.name)}. ${p.address?'I live at '+esc(p.address):''}">${p.photo?`<img src="${p.photo}" alt="">`:`<div class="av" style="background:#4B5868">${esc(initials(p.name))}</div>`}<div><div class="nm" style="font-size:1.9rem">${esc(p.name||'Name not set')}</div>${p.address?`<div class="rl" style="font-size:1.2rem;display:flex;gap:6px;align-items:center">${svg('home')}${esc(p.address)}</div>`:''}</div></div>
    ${p.aboutNote?`<div class="card summary" data-say="${esc(p.aboutNote)}">${esc(p.aboutNote)}</div>`:''}
-   ${m.meds.length?`<div class="card"><h2 class="dayhead">💊 My medicines</h2><ul class="agenda">${m.meds.map(x=>`<li data-say="${esc(x.name+'. '+(x.dose||'')+'. '+(x.when||'')+'. '+(x.notes||''))}"><span class="what">${esc(x.name)} ${x.dose?`<span class="sub">${esc(x.dose)}</span>`:''}${x.when?`<span class="sub">🕘 ${esc(x.when)}</span>`:''}${x.notes?`<span class="sub">${esc(x.notes)}</span>`:''}</span></li>`).join('')}</ul></div>`:''}
-   ${m.allergies?`<div class="card" data-say="Allergies. ${esc(m.allergies)}"><h2 class="dayhead">⚠️ Allergies</h2><div style="font-size:1.3rem">${esc(m.allergies)}</div></div>`:''}
+   ${m.meds.length?`<div class="card"><h2 class="dayhead">My medicines</h2><ul class="agenda">${m.meds.map(x=>`<li data-say="${esc(x.name+'. '+(x.dose||'')+'. '+(x.when||'')+'. '+(x.notes||''))}"><span class="aic" style="--c:#B4506F">${svg('pill','')}</span><span class="what">${esc(x.name)}${x.dose?`<span class="sub2">${esc(x.dose)}</span>`:''}${x.when?`<span class="sub2">${svg('clock')}${esc(x.when)}</span>`:''}${x.notes?`<span class="sub2">${esc(x.notes)}</span>`:''}</span></li>`).join('')}</ul></div>`:''}
+   ${m.allergies?`<div class="card" data-say="Allergies. ${esc(m.allergies)}"><h2 class="dayhead" style="display:flex;gap:8px;align-items:center;color:var(--danger)">${svg('alert')}Allergies</h2><div style="font-size:1.35rem">${esc(m.allergies)}</div></div>`:''}
   </div></div>`;
 }
 function vPeople(){
   const list=S.contacts.filter(c=>c.showPerson!==false);
   return `<div class="screen">${topbar('My People')}<div class="scroll"><div class="people">
-  ${list.map(c=>`<div class="card person" data-say="${esc(c.name+'. '+(c.relation||''))}">${c.photo?`<img src="${c.photo}" alt="">`:'<div class="av">👤</div>'}<div><div class="nm">${esc(c.name)}</div><div class="rl">${esc(c.relation||c.type||'')}</div>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone.replace(/\s/g,''))}" data-say="Call ${esc(c.name)}">📞 Call</a>`:''}</div></div>`).join('')}
-  <div class="card person" data-say="Emergency. Call triple zero"><div class="av" style="background:#B3261E;color:#fff">🚑</div><div><div class="nm">Emergency</div><div class="rl">Ambulance, police, fire</div><button class="callbtn" style="background:#B3261E;border:none" data-act="call000">📞 Call 000</button></div></div>
+  ${list.map((c,i)=>`<div class="card person" data-say="${esc(c.name+'. '+(c.relation||''))}">${c.photo?`<img src="${c.photo}" alt="">`:`<div class="av" style="background:${PALETTE[(i*3)%PALETTE.length]}">${esc(initials(c.name))}</div>`}<div><div class="nm">${esc(c.name)}</div><div class="rl">${esc(c.relation||c.type||'')}</div>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone.replace(/\s/g,''))}" data-say="Call ${esc(c.name)}">${svg('phone','')}Call</a>`:''}</div></div>`).join('')}
+  <div class="card person" data-say="Emergency. Call triple zero"><div class="av" style="background:#B3261E">${svg('ambulance','')}</div><div><div class="nm">Emergency</div><div class="rl">Ambulance, police, fire</div><button class="callbtn" style="background:#B3261E" data-act="call000">${svg('phone','')}Call 000</button></div></div>
   </div>${!list.length?'<p>No people added yet. A carer can add them in settings.</p>':''}</div></div>`;
 }
 function vFeel(){
-  const f=[['😄','Great',5],['🙂','Good',4],['😐','Okay',3],['🙁','Not great',2],['😢','Sad',1]];
-  return `<div class="screen">${topbar('How I Feel',false)}<div class="scroll"><div class="card"><p class="summary" data-say="How are you feeling right now? Tap a face.">How are you feeling right now? Tap a face.</p>
-  <div class="faces">${f.map(x=>`<button data-act="feel" data-v="${x[2]}" data-say="${x[1]}"><span class="e">${x[0]}</span>${x[1]}</button>`).join('')}</div></div></div></div>`;
+  const f=[['Great',5],['Good',4],['Okay',3],['Not great',2],['Sad',1]];
+  return `<div class="screen">${topbar('How I Feel',false)}<div class="scroll"><div class="card"><p class="lead" data-say="How are you feeling right now? Tap a face." style="margin:0 0 20px">How are you feeling right now? Tap a face.</p>
+  <div class="faces">${f.map(x=>`<button data-act="feel" data-v="${x[1]}" data-say="${x[0]}">${faceArt(x[1])}${x[0]}</button>`).join('')}</div></div></div></div>`;
 }
 function vClock(){
   return `<div class="screen">${topbar('Clock')}<div class="scroll" style="display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center">
-   <div class="js-clock" style="font-size:min(22vw,11rem);font-weight:700;line-height:1">${clockNow()}</div>
-   <div class="js-date" style="font-size:2.4rem;margin-top:10px">${longDate(new Date())}</div>
+   <div class="js-clock" style="font-family:var(--display);font-size:min(22vw,11rem);font-weight:600;line-height:1;letter-spacing:-.04em">${clockNow()}</div>
+   <div class="js-date" style="font-size:2.4rem;margin-top:14px">${longDate(new Date())}</div>
    <div style="font-size:2rem;color:var(--muted);margin-top:6px">It is ${partOfDay()}</div></div></div>`;
 }
 
@@ -591,7 +800,7 @@ let curAudio=null;
 async function playMessage(id){
   const m=S.messages.find(x=>x.id===id); if(!m) return;
   hush(); if(curAudio){curAudio.pause();curAudio=null}
-  modal(`<div class="alert">${m.image?`<img src="${m.image}" style="width:220px;height:220px;object-fit:cover;border-radius:24px" alt="">`:`<div class="e">${esc(m.icon)}</div>`}<div class="ttl">${esc(m.label)}</div><div class="msg">🔊 Playing...</div><div class="row"><button class="bigbtn" data-act="replaymsg" data-id="${m.id}">🔁 Again</button><button class="bigbtn primary" data-act="closemodal">Close</button></div></div>`);
+  modal(`<div class="alert">${m.image?`<img src="${m.image}" style="width:220px;height:220px;object-fit:cover;border-radius:24px" alt="">`:`<div class="bigic" style="--c:${m.color||'#B4506F'}">${icon(m.icon)}</div>`}<div class="ttl">${esc(m.label)}</div><div class="msg" style="color:var(--muted)">Playing...</div><div class="row"><button class="bigbtn" data-act="replaymsg" data-id="${m.id}">${svg('refresh','')}Again</button><button class="bigbtn primary" data-act="closemodal">Close</button></div></div>`);
   let blob=null; if(m.audio){ try{blob=await idbGet('aud_'+m.id)}catch(e){} }
   if(blob){ curAudio=new Audio(URL.createObjectURL(blob)); curAudio.play().catch(()=>{}); curAudio.onended=()=>{const x=$('.alert .msg'); if(x) x.textContent='Finished';}; }
   else say(m.text||m.label);
@@ -610,16 +819,16 @@ function checkReminders(){
     const late=(now.getHours()*60+now.getMinutes())-(+r.time.slice(0,2)*60+ +r.time.slice(3));
     if(late>=0&&late<=3){ fired.add(key); showReminder(r); }
   });
-  $$('.js-clock').forEach(e=>e.textContent=clockNow());
+  $$('.js-clock').forEach(e=>e.textContent=clockNow()); $$('.js-clockh').forEach(e=>e.innerHTML=clockHTML());
   $$('.js-date').forEach(e=>e.textContent=longDate(new Date()));
-  if(view==='home'&&!document.querySelector('.overlay')&&new Date().getSeconds()<16) { const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; $$('.tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar'].includes(t.type)){ const lv=el.querySelector('.live'); if(lv) lv.textContent=liveText(t); } }); } }
+  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar'].includes(t.type)){ el.outerHTML=tileHTML(t); ch=true; } }); if(ch) fitGrid(); } }
 }
 let lastLiveHM='';
 function showReminder(r){
-  const ic=REM_TYPES[r.type]||'⏰';
+  const ic=REM_TYPES[r.type]||'bell', col=REM_COLORS[r.type]||'#2F6FA8';
   chime();
-  modal(`<div class="alert"><div class="e">${ic}</div><div class="ttl">${esc(r.title)}</div>${r.message?`<div class="msg">${esc(r.message)}</div>`:''}<div class="msg" style="color:var(--muted)">${fmtTime(r.time)}</div>
-   <div class="row"><button class="bigbtn primary" data-act="remdone" data-id="${r.id}">✓ Done</button><button class="bigbtn" data-act="snooze" data-id="${r.id}">⏰ In 10 minutes</button></div></div>`);
+  modal(`<div class="alert"><div class="bigic" style="--c:${col}">${svg(ic,'')}</div><div class="ttl">${esc(r.title)}</div>${r.message?`<div class="msg">${esc(r.message)}</div>`:''}<div class="msg" style="color:var(--muted)">${fmtTime(r.time)}</div>
+   <div class="row"><button class="bigbtn primary" data-act="remdone" data-id="${r.id}">${svg('check','')}Done</button><button class="bigbtn" data-act="snooze" data-id="${r.id}">${svg('clock','')}In 10 minutes</button></div></div>`);
   if(r.speak!==false) setTimeout(()=>say(`Reminder. ${r.title}. ${r.message||''}`),900);
   try{ if('Notification' in window&&Notification.permission==='granted'&&document.hidden) new Notification(r.title,{body:r.message||fmtTime(r.time)}); }catch(e){}
 }
@@ -635,12 +844,12 @@ let pendingYes=null;
 let pinBuf='';
 function askPin(){
   pinBuf='';
-  modal(`<div style="text-align:center"><h2>Carer settings</h2><p style="color:var(--muted);margin:0">Enter the 4 digit PIN${S.pinChanged?'':' (it starts as 1234)'}</p><div class="pindots">${'<span></span>'.repeat(4)}</div>
-   <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-act="pin" data-k="${k}">${k}</button>`).join('')}</div>
+  modal(`<div style="text-align:center"><div class="bigic" style="--c:#4B5868;width:72px;height:72px;margin:0 auto 10px;border-radius:30%;display:grid;place-items:center;background:var(--soft)">${svg('lock','')}</div><h2>Carer settings</h2><p style="color:var(--muted);margin:0">Enter the 4 digit PIN${S.pinChanged?'':' (it starts as 1234)'}</p><div class="pindots">${'<span></span>'.repeat(4)}</div>
+   <div class="pinpad">${[1,2,3,4,5,6,7,8,9,'',0,'del'].map(k=>k===''?'<span></span>':`<button data-act="pin" data-k="${k}" ${k==='del'?'aria-label="Delete"':''}>${k==='del'?svg('x'):k}</button>`).join('')}</div>
    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn small" data-act="forgotpin">Forgot PIN</button></div></div>`);
 }
 function pinKey(k){
-  if(k==='⌫') pinBuf=pinBuf.slice(0,-1); else if(pinBuf.length<4) pinBuf+=k;
+  if(k==='del') pinBuf=pinBuf.slice(0,-1); else if(pinBuf.length<4) pinBuf+=k;
   $$('.pindots span').forEach((s,i)=>s.classList.toggle('on',i<pinBuf.length));
   if(pinBuf.length===4){ if(pinBuf===S.pin){ closeModal(); openSettings(); } else { setTimeout(()=>{ pinBuf=''; $$('.pindots span').forEach(s=>s.classList.remove('on')); toast('That PIN is not right'); },250); } }
 }
@@ -650,17 +859,17 @@ function pinKey(k){
    ========================================================= */
 let sec='start';
 const SECTIONS=[
-  ['start','🧭','Start here'],['person','👤','The person'],['home','🧱','Home screen'],['look','🎨','Look and sound'],
-  ['reminders','⏰','Reminders'],['calendar','📅','Calendar'],['weather','🌤️','Weather and clothing'],['messages','🎙️','Audio messages'],
-  ['medical','💊','Medical'],['contacts','📞','Contacts'],['log','📈','Wellbeing log'],['share','🔗','Share and backup'],['info','📚','Help and information'],['security','🔒','PIN and security']
+  ['start','compass','Start here'],['person','user','The person'],['home','layout','Home screen'],['look','palette','Look and sound'],
+  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
+  ['medical','pill','Medical'],['contacts','phone','Contacts'],['log','chart','Wellbeing log'],['share','share','Share and backup'],['info','info','Help and information'],['security','lock','PIN and security']
 ];
 function openSettings(){ $('#settings').classList.remove('hidden'); hush(); renderSettings(); }
 function closeSettings(){ $('#settings').classList.add('hidden'); render(); }
 function renderSettings(){
-  const nav=SECTIONS.map(s=>`<button class="${s[0]===sec?'on':''}" data-act="sec" data-v="${s[0]}"><span>${s[1]}</span>${s[2]}</button>`).join('');
+  const nav=SECTIONS.map(s=>`<button class="${s[0]===sec?'on':''}" data-act="sec" data-v="${s[0]}">${svg(s[1])}${s[2]}</button>`).join('');
   const body=(SV[sec]||SV.start)();
-  $('#settings').innerHTML=`<nav><h2>⚙️ Carer settings</h2>${nav}<div style="margin-top:14px;padding:0 6px"><button class="btn primary" style="width:100%" data-act="closesettings">✓ Back to My Day</button></div></nav>
-  <main><div class="mobnav row"><select data-act="secsel" style="flex:1">${SECTIONS.map(s=>`<option value="${s[0]}" ${s[0]===sec?'selected':''}>${s[1]} ${s[2]}</option>`).join('')}</select><button class="btn primary" data-act="closesettings">Done</button></div>${body}</main>`;
+  $('#settings').innerHTML=`<nav><h2>${svg('gear')}Carer settings</h2>${nav}<div style="margin-top:14px;padding:0 6px"><button class="btn primary" style="width:100%" data-act="closesettings">${svg('home')}Back to My Day</button></div></nav>
+  <main><div class="mobnav row"><select data-act="secsel" style="flex:1">${SECTIONS.map(s=>`<option value="${s[0]}" ${s[0]===sec?'selected':''}>${s[2]}</option>`).join('')}</select><button class="btn primary" data-act="closesettings">Done</button></div>${body}</main>`;
   if(sec==='home') requestAnimationFrame(fitPreview);
 }
 const field=(label,path,type='text',hint='',extra='')=>{
@@ -677,7 +886,7 @@ const SV={
 start(){
   const steps=[['person','Add the person’s name and photo',!!S.person.name],['contacts','Add family, doctor and emergency contacts',S.contacts.length>0],['reminders','Set up daily reminders (meals, tablets, walks)',S.reminders.length>0],['weather','Set the weather location',S.location.name!=='Brisbane, Queensland'],['messages','Record a few familiar voice messages',S.messages.length>0],['home','Arrange the home screen tiles',S.setup],['security','Change the PIN from 1234',S.pinChanged]];
   return `<h1>Start here</h1><p class="intro">Set things up once, then the person only sees the simple home screen. Everything here is saved on this device only.</p>
-  <div class="list">${steps.map(s=>`<div class="item"><div class="sw" style="background:${s[2]?'#2E6B30':'var(--soft)'};color:#fff">${s[2]?'✓':''}</div><div class="grow"><div class="t1">${s[1]}</div></div><button class="btn small" data-act="sec" data-v="${s[0]}">${s[2]?'Edit':'Set up'}</button></div>`).join('')}</div>
+  <div class="list steps">${steps.map(s=>`<div class="item"><div class="sw ${s[2]?'done':''}">${s[2]?svg('check',''):''}</div><div class="grow"><div class="t1">${s[1]}</div></div><button class="btn small" data-act="sec" data-v="${s[0]}">${s[2]?'Edit':'Set up'}</button></div>`).join('')}</div>
   <div class="note">Tip for iPad: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. It then opens full screen like an app. Use <b>Guided Access</b> (Settings, Accessibility) to keep the iPad on this app.</div>
   <div class="row" style="margin-top:10px"><button class="btn" data-act="loadsample">Load example data to try it out</button></div>`;
 },
@@ -686,35 +895,36 @@ person(){
   return `<h1>The person</h1><p class="intro">Shown on the home screen and the About Me page.</p>
   <div class="sgrid">${field('Full name','person.name')}${field('Name to use when talking to them','person.preferred','text','For example Mum, Nan or Bob')}${field('Home address','person.address','text','Shown on About Me so they can tell a helper')}</div>
   <div style="margin-top:12px">${field('A few words about them','person.aboutNote','textarea','Read aloud on About Me. For example: You live with Sal. You love gardening and your dog Rosie.')}</div>
-  <div class="row" style="margin-top:12px">${p.photo?`<img src="${p.photo}" style="width:80px;height:80px;border-radius:50%;object-fit:cover" alt="">`:''}<label class="btn">📷 ${p.photo?'Change':'Add'} photo<input type="file" accept="image/*" class="hidden" data-img="person.photo"></label>${p.photo?'<button class="btn danger small" data-act="clearpath" data-v="person.photo">Remove photo</button>':''}</div>`;
+  <div class="row" style="margin-top:12px">${p.photo?`<img src="${p.photo}" style="width:80px;height:80px;border-radius:50%;object-fit:cover" alt="">`:''}<label class="btn">${svg('camera')}${p.photo?'Change':'Add'} photo<input type="file" accept="image/*" class="hidden" data-img="person.photo"></label>${p.photo?'<button class="btn danger small" data-act="clearpath" data-v="person.photo">Remove photo</button>':''}</div>`;
 },
 home(){
   const t=S.tiles;
-  return `<h1>Home screen</h1><p class="intro">Drag ☰ to change the order. Make the most important tiles <b>Big</b>, and hide the ones that are not needed any more. Hidden tiles keep their settings, so you can bring them back any time. The home screen always fits on one page.</p>
+  return `<h1>Home screen</h1><p class="intro">Drag the dots to change the order. Make the most important tiles <b>Big</b>, and hide the ones that are not needed any more. Hidden tiles keep their settings, so you can bring them back any time. The home screen always fits on one page.</p>
   <div class="row" style="margin-bottom:10px">${check('Show greeting and date','home.greeting')}${check('Show clock','home.clock')}${check('Show weather badge','home.weather')}${check('Show their photo','home.photo')}</div>
   <div class="row" style="margin-bottom:12px"><span style="font-weight:700">Quick layouts:</span><button class="btn small" data-act="preset" data-v="full">Everything</button><button class="btn small" data-act="preset" data-v="simple">Simple (4 big tiles)</button><button class="btn small" data-act="preset" data-v="minimal">Very simple (2 tiles)</button></div>
   <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px" class="homegrid">
    <div class="list" id="tileList">${t.map(tileRow).join('')}</div>
-   <div><div style="font-weight:700;margin-bottom:6px">Preview</div><div class="preview" id="preview">${homeTiles().map(x=>tileHTML(x,{noact:true})).join('')}</div>
+   <div><div style="font-weight:700;margin-bottom:6px">Preview</div><div class="preview" id="preview">${homeTiles().map(x=>`<div class="pt ${x.size==='w2'?'w2':x.size==='big'?'big':''}" style="--c:${x.color}"><span class="pc">${x.image?`<img src="${x.image}" alt="">`:icon(x.icon)}</span>${esc(x.label)}</div>`).join('')}</div>
    <button class="btn" style="margin-top:10px" data-act="addcustom">+ Add a message tile</button><p style="color:var(--muted);font-size:.85rem">Message tiles play a recorded voice message, for example a family photo with a hello.</p></div>
   </div><style>@media(max-width:1000px){.homegrid{grid-template-columns:1fr!important}}</style>`;
 },
 look(){
   const vs=('speechSynthesis' in window)?speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)):[];
   return `<h1>Look and sound</h1><p class="intro">Colours, text size and the read-aloud voice.</p>
-  <div class="card"><div class="t1" style="font-weight:700;margin-bottom:8px">Colour scheme</div>${seg('theme',S.theme,[['calm','☀️ Calm light'],['dark','🌙 Soft dark'],['contrast','◐ High contrast']])}
+  <div class="card"><div class="t1" style="font-weight:700;margin-bottom:8px">Colour scheme</div>${seg('theme',S.theme,[['calm','Calm light'],['dark','Soft dark'],['contrast','High contrast']])}
+  <div class="t1" style="font-weight:700;margin:16px 0 8px">Tile style</div>${seg('tilestyle',S.tileStyle||'soft',[['soft','Soft (white cards)'],['bold','Bold (full colour)']])}
   <div class="t1" style="font-weight:700;margin:16px 0 8px">Text size</div>${seg('scale',S.scale,[[1,'Normal'],[1.15,'Large'],[1.3,'Extra large']])}
   <div class="t1" style="font-weight:700;margin:16px 0 8px">Tile corner style</div>${seg('radius',getComputedStyle(document.documentElement).getPropertyValue('--radius').trim()||'22px',[['22px','Rounded'],['8px','Square']])}</div>
   <div class="card"><div style="font-weight:700;margin-bottom:8px">Read aloud</div>
    ${check('Tap anything on screen to hear it read aloud','tapToHear')}<br>${check('Play a gentle chime with reminders','chime')}<br>${check('Offer to read the day out loud each morning','readMorning')}
    <div class="sgrid" style="margin-top:12px"><label class="f">Voice<select data-bind="voice.name"><option value="">Automatic (Australian if available)</option>${vs.map(v=>`<option ${v.name===S.voice.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
    <label class="f">Speaking speed<input type="range" min="0.6" max="1.2" step="0.05" data-bind="voice.rate" value="${S.voice.rate}"></label></div>
-   <button class="btn" style="margin-top:10px" data-act="testvoice">🔊 Test the voice</button></div>`;
+   <button class="btn" style="margin-top:10px" data-act="testvoice">${svg('speaker')}Test the voice</button></div>`;
 },
 reminders(){
   return `<h1>Reminders</h1><p class="intro">Reminders pop up full screen with a chime and are read aloud. They can repeat daily, weekly, fortnightly, on chosen days, monthly or every few days.</p>
-  <div class="row" style="margin-bottom:12px"><button class="btn primary" data-act="edit" data-k="reminder">+ New reminder</button><button class="btn" data-act="notifyperm">🔔 Allow notifications</button></div>
-  <div class="list">${S.reminders.slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(r=>`<div class="item"><div class="sw" style="background:var(--soft)">${REM_TYPES[r.type]||'⏰'}</div><div class="grow"><div class="t1">${esc(r.title)} ${r.active===false?'<span style="color:var(--muted)">(paused)</span>':''}</div><div class="t2">${fmtTime(r.time)} · ${repeatText(r)}${r.message?' · '+esc(r.message):''}</div></div><button class="btn small" data-act="edit" data-k="reminder" data-id="${r.id}">Edit</button></div>`).join('')||'<p>No reminders yet.</p>'}</div>
+  <div class="row" style="margin-bottom:12px"><button class="btn primary" data-act="edit" data-k="reminder">+ New reminder</button><button class="btn" data-act="notifyperm">${svg('bell')}Allow notifications</button></div>
+  <div class="list">${S.reminders.slice().sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(r=>`<div class="item"><div class="sw" style="--c:${REM_COLORS[r.type]||'#2F6FA8'}">${svg(REM_TYPES[r.type]||'bell','')}</div><div class="grow"><div class="t1">${esc(r.title)} ${r.active===false?'<span style="color:var(--muted)">(paused)</span>':''}</div><div class="t2">${fmtTime(r.time)} · ${repeatText(r)}${r.message?' · '+esc(r.message):''}</div></div><button class="btn small" data-act="edit" data-k="reminder" data-id="${r.id}">Edit</button></div>`).join('')||'<p>No reminders yet.</p>'}</div>
   <div class="note warn">Reminders show while this app is open on screen. For an iPad used as a dashboard, keep it plugged in, set Auto-Lock to Never, and use Guided Access.</div>`;
 },
 calendar(){
@@ -722,62 +932,62 @@ calendar(){
   <div class="row" style="margin-bottom:12px"><button class="btn primary" data-act="edit" data-k="event">+ New appointment</button></div>
   <div class="card"><div style="font-weight:700">Connect Google Calendar or Outlook</div>
    <p style="margin:6px 0;color:var(--muted);font-size:.92rem">Option 1: Import a calendar file (.ics). In Google Calendar: Settings, Import and export, Export. In Outlook: File, Save Calendar. Works every time.</p>
-   <label class="btn">📥 Import .ics file<input type="file" accept=".ics,text/calendar" class="hidden" data-ics="1"></label>
+   <label class="btn">${svg('upload')}Import .ics file<input type="file" accept=".ics,text/calendar" class="hidden" data-ics="1"></label>
    <p style="margin:12px 0 6px;color:var(--muted);font-size:.92rem">Option 2: Paste the calendar’s secret iCal address (Google: Settings, your calendar, Secret address in iCal format. Outlook: Settings, Calendar, Shared calendars, Publish). Some providers block web pages from reading it directly. If so, use Option 1.</p>
    <div class="row"><input type="url" id="icsUrl" placeholder="https://..." style="flex:1;min-width:200px"><input type="text" id="icsName" placeholder="Name, e.g. Sal’s Google" style="width:200px"><button class="btn" data-act="icsurl">Connect</button></div>
    ${S.calendars.length?`<div class="list" style="margin-top:12px">${S.calendars.map(c=>`<div class="item"><div class="grow"><div class="t1">${esc(c.name)}</div><div class="t2">${c.url?'Linked address':'Imported file'} · ${S.events.filter(e=>e.source===c.id).length} events · updated ${new Date(c.at).toLocaleString('en-AU')}</div></div>${c.url?`<button class="btn small" data-act="icsrefresh" data-id="${c.id}">Refresh</button>`:''}<button class="btn small danger" data-act="icsremove" data-id="${c.id}">Remove</button></div>`).join('')}</div>`:''}
   </div>
   <h2 style="font-size:1.2rem">Upcoming (next 60 days)</h2>
-  <div class="list">${upcomingEvents(60).map(([ds,e])=>`<div class="item"><div class="sw" style="background:var(--soft)">${esc(e.icon||'📅')}</div><div class="grow"><div class="t1">${esc(e.title)}</div><div class="t2">${dayLabel(ds)} · ${fmtTime(e.time)}${e.who?' · with '+esc(e.who):''}${e.source&&e.source!=='app'?' · imported':''}</div></div><button class="btn small" data-act="edit" data-k="event" data-id="${e.id}">Edit</button></div>`).join('')||'<p>Nothing coming up.</p>'}</div>`;
+  <div class="list">${upcomingEvents(60).map(([ds,e])=>`<div class="item"><div class="sw" style="--c:#7A4E9C">${icon(e.icon||'calendar')}</div><div class="grow"><div class="t1">${esc(e.title)}</div><div class="t2">${dayLabel(ds)} · ${fmtTime(e.time)}${e.who?' · with '+esc(e.who):''}${e.source&&e.source!=='app'?' · imported':''}</div></div><button class="btn small" data-act="edit" data-k="event" data-id="${e.id}">Edit</button></div>`).join('')||'<p>Nothing coming up.</p>'}</div>`;
 },
 weather(){
   return `<h1>Weather and clothing</h1><p class="intro">Turn the forecast into simple advice about what to wear. The advice is based on the day’s top temperature.</p>
   <div class="card"><div style="font-weight:700;margin-bottom:6px">Location: ${esc(S.location.name)}</div><div class="row"><input type="text" id="locq" placeholder="Search a town or suburb" style="flex:1;min-width:200px"><button class="btn" data-act="locsearch">Search</button></div><div id="locres" class="list" style="margin-top:8px"></div></div>
   <div class="card"><div style="font-weight:700;margin-bottom:8px">What to wear</div>
   <table class="tbl"><tr><th style="width:90px">From °C</th><th style="width:90px">To °C</th><th>What to say</th><th></th></tr>
-  ${S.clothing.map((b,i)=>`<tr><td><input type="number" data-bind="clothing.${i}.min" value="${b.min}"></td><td><input type="number" data-bind="clothing.${i}.max" value="${b.max}"></td><td><input type="text" data-bind="clothing.${i}.text" value="${esc(b.text)}"></td><td><button class="btn small danger" data-act="delband" data-i="${i}">✕</button></td></tr>`).join('')}</table>
+  ${S.clothing.map((b,i)=>`<tr><td><input type="number" data-bind="clothing.${i}.min" value="${b.min}"></td><td><input type="number" data-bind="clothing.${i}.max" value="${b.max}"></td><td><input type="text" data-bind="clothing.${i}.text" value="${esc(b.text)}"></td><td><button class="btn small danger" data-act="delband" data-i="${i}" aria-label="Remove">${svg('x')}</button></td></tr>`).join('')}</table>
   <button class="btn small" style="margin-top:8px" data-act="addband">+ Add a range</button>
   <div style="margin-top:14px">${field('Rain message (shown when rain is likely)','rainNote')}</div></div>`;
 },
 messages(){
   return `<h1>Audio messages</h1><p class="intro">Record a familiar voice and pair it with a photo or icon. Tap the message on the home screen to play it. If there is no recording, the typed words are read out instead.</p>
   <button class="btn primary" data-act="editmsg">+ New message</button>
-  <div class="list" style="margin-top:12px">${S.messages.map(m=>`<div class="item"><div class="sw" style="background:${m.color||'#A23B72'};color:#fff">${m.image?`<img src="${m.image}" alt="">`:esc(m.icon)}</div><div class="grow"><div class="t1">${esc(m.label)}</div><div class="t2">${m.audio?'🎙️ Recording':'🔤 Read by voice'}${m.onHome?' · on home screen':''}</div></div><button class="btn small" data-act="playmsg" data-id="${m.id}">▶ Play</button><button class="btn small" data-act="editmsg" data-id="${m.id}">Edit</button></div>`).join('')||'<p>No messages yet.</p>'}</div>`;
+  <div class="list" style="margin-top:12px">${S.messages.map(m=>`<div class="item"><div class="sw" style="--c:${m.color||'#B4506F'}">${m.image?`<img src="${m.image}" alt="">`:icon(m.icon)}</div><div class="grow"><div class="t1">${esc(m.label)}</div><div class="t2">${m.audio?'Voice recording':'Read out by the app voice'}${m.onHome?' · on home screen':''}</div></div><button class="btn small" data-act="playmsg" data-id="${m.id}">${svg('play')}Play</button><button class="btn small" data-act="editmsg" data-id="${m.id}">Edit</button></div>`).join('')||'<p>No messages yet.</p>'}</div>`;
 },
 medical(){
   const m=S.medical;
   return `<h1>Medical</h1><p class="intro">For carers and health professionals. Medicines and allergies also show on the person’s About Me page.</p>
   <div class="sgrid">${field('Conditions and diagnoses','medical.conditions','textarea')}${field('Allergies','medical.allergies','textarea')}${field('Relevant medical history','medical.history','textarea')}${field('Important notes','medical.notes','textarea','For example: hard of hearing in left ear, prefers tea not coffee')}</div>
   <h2 style="font-size:1.2rem">Medicines</h2><button class="btn primary" data-act="edit" data-k="med">+ Add medicine</button>
-  <div class="list" style="margin-top:10px">${m.meds.map(x=>`<div class="item"><div class="sw" style="background:var(--soft)">💊</div><div class="grow"><div class="t1">${esc(x.name)} ${x.dose?'· '+esc(x.dose):''}</div><div class="t2">${esc(x.when||'')} ${x.notes?'· '+esc(x.notes):''}</div></div><button class="btn small" data-act="edit" data-k="med" data-id="${x.id}">Edit</button></div>`).join('')}</div>
+  <div class="list" style="margin-top:10px">${m.meds.map(x=>`<div class="item"><div class="sw" style="--c:#B4506F">${svg('pill','')}</div><div class="grow"><div class="t1">${esc(x.name)} ${x.dose?'· '+esc(x.dose):''}</div><div class="t2">${esc(x.when||'')} ${x.notes?'· '+esc(x.notes):''}</div></div><button class="btn small" data-act="edit" data-k="med" data-id="${x.id}">Edit</button></div>`).join('')}</div>
   <div class="note">Tip: add a matching reminder for each medicine time in Reminders.</div>`;
 },
 contacts(){
   const groups=['Emergency','Family','Doctor or health','Carer','Friend'];
   return `<h1>Contacts</h1><p class="intro">People switched on for “My People” show with a big Call button for the person.</p>
   <button class="btn primary" data-act="edit" data-k="contact">+ Add contact</button>
-  ${groups.map(g=>{const l=S.contacts.filter(c=>(c.type||'Family')===g); return l.length?`<h2 style="font-size:1.1rem;margin:16px 0 6px">${g}</h2><div class="list">${l.map(c=>`<div class="item"><div class="sw" style="background:var(--soft)">${c.photo?`<img src="${c.photo}" alt="">`:'👤'}</div><div class="grow"><div class="t1">${esc(c.name)} ${c.relation?'· '+esc(c.relation):''}</div><div class="t2">${esc(c.phone||'')} ${c.email?'· '+esc(c.email):''} ${c.showPerson===false?'· hidden from person':''}</div></div><button class="btn small" data-act="edit" data-k="contact" data-id="${c.id}">Edit</button></div>`).join('')}</div>`:''}).join('')}`;
+  ${groups.map(g=>{const l=S.contacts.filter(c=>(c.type||'Family')===g); return l.length?`<h2 style="font-size:1.1rem;margin:16px 0 6px">${g}</h2><div class="list">${l.map(c=>`<div class="item"><div class="sw" style="--c:#3F7D5C">${c.photo?`<img src="${c.photo}" alt="">`:svg('user','')}</div><div class="grow"><div class="t1">${esc(c.name)} ${c.relation?'· '+esc(c.relation):''}</div><div class="t2">${esc(c.phone||'')} ${c.email?'· '+esc(c.email):''} ${c.showPerson===false?'· hidden from person':''}</div></div><button class="btn small" data-act="edit" data-k="contact" data-id="${c.id}">Edit</button></div>`).join('')}</div>`:''}).join('')}`;
 },
 log(){ return logView(); },
 share(){
   return `<h1>Share and backup</h1><p class="intro">Keep family in the loop and keep a copy of the setup.</p>
   <div class="card"><div style="font-weight:700">Family update</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">A plain summary of the last 2 weeks (wellbeing, changes noticed, upcoming appointments) to send by text, email or Messenger.</p>
-  <div class="row"><button class="btn primary" data-act="shareupdate">📤 Share update</button><button class="btn" data-act="copyupdate">📋 Copy</button><button class="btn" data-act="printreport">🖨️ Print report for the GP</button></div>
+  <div class="row"><button class="btn primary" data-act="shareupdate">${svg('share')}Share update</button><button class="btn" data-act="copyupdate">${svg('copy')}Copy</button><button class="btn" data-act="printreport">${svg('print')}Print report for the GP</button></div>
   <textarea id="updatePreview" style="margin-top:10px;min-height:200px" readonly>${esc(familyUpdate(14))}</textarea></div>
   <div class="card"><div style="font-weight:700">Backup and move to another device</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">The backup file holds all settings, contacts, reminders, the wellbeing log and voice recordings. Load it on another iPad to copy the whole setup.</p>
-  <div class="row"><button class="btn primary" data-act="backup">💾 Download backup</button><label class="btn">📂 Load a backup<input type="file" accept=".json,application/json" class="hidden" data-restore="1"></label></div></div>
+  <div class="row"><button class="btn primary" data-act="backup">${svg('download')}Download backup</button><label class="btn">${svg('upload')}Load a backup<input type="file" accept=".json,application/json" class="hidden" data-restore="1"></label></div></div>
   <div class="card"><div style="font-weight:700;color:var(--danger)">Start again</div><p style="color:var(--muted);font-size:.92rem;margin:6px 0">Removes everything from this device.</p><button class="btn danger" data-act="wipe">Clear all data</button></div>`;
 },
 info(){
   return `<h1>Help and information</h1><p class="intro">Trusted Australian services. This information is general and educational only. It is not a substitute for advice from a doctor.</p>
   <div class="list">
-   ${infoRow('📞','National Dementia Helpline','Free, 24 hours, 7 days. Advice, emotional support and help finding services.','tel:1800100500','1800 100 500')}
-   ${infoRow('🌐','Dementia Australia','Help sheets on Alzheimer’s and other dementias, how it progresses, and support for younger onset dementia.','https://www.dementia.org.au','dementia.org.au')}
-   ${infoRow('🧠','Dementia Support Australia','24 hour help when behaviour changes are hard to manage.','https://www.dementia.com.au','dementia.com.au')}
-   ${infoRow('🤝','Carer Gateway','Free support, counselling and respite for carers.','https://www.carergateway.gov.au','carergateway.gov.au')}
-   ${infoRow('🏠','My Aged Care','Assessments and in-home support services.','https://www.myagedcare.gov.au','myagedcare.gov.au')}
-   ${infoRow('🔬','StepUp for Dementia Research','Free sign-up that matches people, with or without dementia, to research studies and trials.','https://www.stepupfordementiaresearch.org.au','stepupfordementiaresearch.org.au')}
-   ${infoRow('🧪','Australian Clinical Trials','Search clinical trials for new treatments by condition and location.','https://www.australianclinicaltrials.gov.au','australianclinicaltrials.gov.au')}
+   ${infoRow('phone','National Dementia Helpline','Free, 24 hours, 7 days. Advice, emotional support and help finding services.','tel:1800100500','1800 100 500')}
+   ${infoRow('globe','Dementia Australia','Help sheets on Alzheimer’s and other dementias, how it progresses, and support for younger onset dementia.','https://www.dementia.org.au','dementia.org.au')}
+   ${infoRow('info','Dementia Support Australia','24 hour help when behaviour changes are hard to manage.','https://www.dementia.com.au','dementia.com.au')}
+   ${infoRow('people','Carer Gateway','Free support, counselling and respite for carers.','https://www.carergateway.gov.au','carergateway.gov.au')}
+   ${infoRow('home','My Aged Care','Assessments and in-home support services.','https://www.myagedcare.gov.au','myagedcare.gov.au')}
+   ${infoRow('flask','StepUp for Dementia Research','Free sign-up that matches people, with or without dementia, to research studies and trials.','https://www.stepupfordementiaresearch.org.au','stepupfordementiaresearch.org.au')}
+   ${infoRow('flask','Australian Clinical Trials','Search clinical trials for new treatments by condition and location.','https://www.australianclinicaltrials.gov.au','australianclinicaltrials.gov.au')}
   </div>
   <div class="note warn">New treatments and trials change often. Talk to the person’s GP or specialist before making decisions about treatment or joining a trial.</div>`;
 },
@@ -787,7 +997,7 @@ security(){
   <div class="note">All information stays on this device. Nothing is sent anywhere, except the town name used to look up the weather and any calendar address you connect.</div>`;
 }
 };
-function infoRow(ic,t,d,href,lbl){return `<div class="item"><div class="sw" style="background:var(--soft)">${ic}</div><div class="grow"><div class="t1">${t}</div><div class="t2">${d}</div></div><a class="btn small" href="${href}" ${href.startsWith('http')?'target="_blank" rel="noopener"':''}>${lbl}</a></div>`}
+function infoRow(ic,t,d,href,lbl){return `<div class="item"><div class="sw" style="--c:#2F6FA8">${svg(IC[ic]?ic:'globe','')}</div><div class="grow"><div class="t1">${t}</div><div class="t2">${d}</div></div><a class="btn small" href="${href}" ${href.startsWith('http')?'target="_blank" rel="noopener"':''}>${lbl}</a></div>`}
 function repeatText(r){ return {none:'Once on '+(r.start?dayLabel(r.start):''),daily:'Every day',weekly:'Every week',fortnightly:'Every 2 weeks',weekdays:(r.days||[]).map(d=>WEEKDAYS[d]).join(', ')||'No days chosen',monthly:'Every month',everyN:`Every ${r.every||1} days`}[r.repeat]||''; }
 function upcomingEvents(n){ const out=[]; for(let i=0;i<n;i++){const ds=ymd(addDays(new Date(),i)); S.events.forEach(e=>{ if(evOccursOn(e,ds)) out.push([ds,e]); });} return out.sort((a,b)=>(a[0]+(a[1].time||'')).localeCompare(b[0]+(b[1].time||''))); }
 
@@ -795,19 +1005,19 @@ function upcomingEvents(n){ const out=[]; for(let i=0;i<n;i++){const ds=ymd(addD
 function tileRow(t,i){
   const isMsg=t.type==='msgref'; const m=isMsg?S.messages.find(x=>x.id===t.msgId):null;
   const label=isMsg?(m?m.label:'Message'):t.label;
-  return `<div class="item" data-tid="${t.id}"><span class="handle" data-handle="1" aria-label="Drag to reorder">☰</span>
-   <div class="sw" style="background:${t.color};color:#fff">${t.image?`<img src="${t.image}" alt="">`:esc(isMsg&&m?m.icon:t.icon)}</div>
+  return `<div class="item" data-tid="${t.id}"><span class="handle" data-handle="1" aria-label="Drag to reorder">${svg('grip','')}</span>
+   <div class="sw" style="--c:${t.color}">${t.image?`<img src="${t.image}" alt="">`:icon(isMsg&&m?m.icon:t.icon)}</div>
    <div class="grow"><div class="t1">${esc(label)} ${t.show===false?'<span style="color:var(--muted);font-weight:400">(hidden)</span>':''}</div>
     <div class="row" style="margin-top:6px">${seg('tsize',t.size,[['n','Normal'],['w2','Wide'],['big','Big']],`data-id="${t.id}"`)}
-     <button class="btn small" data-act="tshow" data-id="${t.id}">${t.show===false?'👁 Show':'🙈 Hide'}</button>
-     <button class="btn small" data-act="tedit" data-id="${t.id}">✏️ Customise</button>
-     <button class="btn small" data-act="tmove" data-d="-1" data-id="${t.id}" aria-label="Move up">▲</button><button class="btn small" data-act="tmove" data-d="1" data-id="${t.id}" aria-label="Move down">▼</button></div></div></div>`;
+     <button class="btn small" data-act="tshow" data-id="${t.id}">${t.show===false?svg('eye')+'Show':svg('eyeOff')+'Hide'}</button>
+     <button class="btn small" data-act="tedit" data-id="${t.id}">${svg('edit')}Customise</button>
+     <button class="btn small" data-act="tmove" data-d="-1" data-id="${t.id}" aria-label="Move up">${svg('up')}</button><button class="btn small" data-act="tmove" data-d="1" data-id="${t.id}" aria-label="Move down">${svg('down')}</button></div></div></div>`;
 }
 function fitPreview(){
   const p=$('#preview'); if(!p) return;
-  const tiles=$$('.tile',p), units=tiles.reduce((s,t)=>s+(t.classList.contains('big')?4:t.classList.contains('w2')?2:1),0)||1;
+  const tiles=$$('.pt',p), units=tiles.reduce((s,t)=>s+(t.classList.contains('big')?4:t.classList.contains('w2')?2:1),0)||1;
   const c=Math.max(2,Math.min(5,Math.round(Math.sqrt(units*1.4)))); const r=Math.ceil(units/c)+(tiles.some(t=>t.classList.contains('big'))&&Math.ceil(units/c)<2?1:0);
-  p.style.gridTemplateColumns=`repeat(${c},1fr)`; p.style.gridAutoRows=`${(300-20-8*(r-1))/r}px`; p.style.gridAutoFlow='row dense';
+  p.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`; p.style.gridAutoRows=`${(300-20-8*(r-1))/r}px`; p.style.gridAutoFlow='row dense';
 }
 function tileEditor(id){
   const t=S.tiles.find(x=>x.id===id); if(!t) return;
@@ -815,8 +1025,8 @@ function tileEditor(id){
   modal(`<h2>Customise tile</h2>
    ${isMsg?'<p class="note">This is a message tile. Change its words and recording in Audio messages.</p>':`<label class="f">Label<input type="text" id="te_label" value="${esc(t.label)}"></label>`}
    <div style="font-weight:700;margin:12px 0 6px">Colour</div><div class="swatches">${PALETTE.map(c=>`<button style="background:${c}" class="${c===t.color?'on':''}" data-act="te_color" data-v="${c}" aria-label="Colour ${c}"></button>`).join('')}</div>
-   ${isMsg?'':`<div style="font-weight:700;margin:12px 0 6px">Icon</div><div class="emojis">${EMOJIS.map(e=>`<button class="${e===t.icon?'on':''}" data-act="te_icon" data-v="${e}">${e}</button>`).join('')}</div>
-   <div class="row" style="margin-top:10px"><label class="btn">📷 Use a photo instead<input type="file" accept="image/*" class="hidden" data-tileimg="${t.id}"></label>${t.image?`<button class="btn small danger" data-act="te_noimg">Remove photo</button>`:''}</div>
+   ${isMsg?'':`<div style="font-weight:700;margin:12px 0 6px">Icon</div><div class="icons">${ICON_CHOICES.map(k=>`<button class="${k===t.icon?'on':''}" data-act="te_icon"  data-v="${k}" aria-label="${k}">${svg(k,'')}</button>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><label class="btn">${svg('camera')}Use a photo instead<input type="file" accept="image/*" class="hidden" data-tileimg="${t.id}"></label>${t.image?`<button class="btn small danger" data-act="te_noimg">Remove photo</button>`:''}</div>
    ${t.type!=='message'?`<div style="margin-top:12px"><label class="chk"><input type="checkbox" id="te_live" ${t.live?'checked':''}> Show live info on the tile (for example the next appointment)</label></div>`:''}`}
    <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn primary" data-act="te_save" data-id="${t.id}">Save</button></div>`);
   teDraft={color:t.color,icon:t.icon,image:t.image};
@@ -832,7 +1042,7 @@ const SCHEMA={
     ['days','Days','days'],['every','Every how many days','number'],['start','Starting from','date'],['until','Stop after (optional)','date'],['speak','Read it out loud','check'],['active','Reminder is on','check']],
     blank:()=>({title:'',type:'medication',time:'09:00',message:'',repeat:'daily',days:[1,2,3,4,5],every:2,start:ymd(new Date()),until:'',speak:true,active:true})},
   event:{title:'Appointment',list:()=>S.events,fields:[['title','What','text','For example: Doctor’s appointment'],['date','Date','date'],['time','Time','time'],['who','Who is going with them','text','Read out as “Sal will take you”'],['where','Where','text'],['notes','Notes','textarea'],['icon','Icon','emoji']],
-    blank:()=>({title:'',date:ymd(new Date()),time:'10:00',who:'',where:'',notes:'',icon:'📅',source:'app'})},
+    blank:()=>({title:'',date:ymd(new Date()),time:'10:00',who:'',where:'',notes:'',icon:'calendar',source:'app'})},
   med:{title:'Medicine',list:()=>S.medical.meds,fields:[['name','Medicine name','text'],['dose','Dose','text','For example: 1 tablet, 10mg'],['when','When','text','For example: 8am with breakfast'],['notes','Instructions','textarea']],blank:()=>({name:'',dose:'',when:'',notes:''})},
   contact:{title:'Contact',list:()=>S.contacts,fields:[['name','Name','text'],['relation','Relationship','text','For example: Daughter, GP'],['type','Group','select',['Emergency','Family','Doctor or health','Carer','Friend'].map(x=>[x,x])],['phone','Phone','tel'],['email','Email','email'],['photo','Photo','image'],['showPerson','Show in My People with a Call button','check']],blank:()=>({name:'',relation:'',type:'Family',phone:'',email:'',photo:'',showPerson:true})}
 };
@@ -852,8 +1062,8 @@ function edField([k,label,type,hint]){
   if(type==='textarea') return `<label class="f" data-fk="${k}" style="grid-column:1/-1">${label}${h}<textarea data-ed="${k}">${esc(v)}</textarea></label>`;
   if(type==='check') return `<label class="chk" data-fk="${k}"><input type="checkbox" data-ed="${k}" ${v!==false?'checked':''}> ${label}</label>`;
   if(type==='days') return `<div class="f" data-fk="${k}" style="grid-column:1/-1"><b>${label}</b><div class="row">${WEEKDAYS.map((d,i)=>`<label class="chk"><input type="checkbox" data-day="${i}" ${(v||[]).includes(i)?'checked':''}> ${d}</label>`).join('')}</div></div>`;
-  if(type==='image') return `<div class="f" data-fk="${k}"><b>${label}</b><div class="row">${v?`<img src="${v}" style="width:56px;height:56px;border-radius:50%;object-fit:cover" alt="">`:''}<label class="btn small">📷 Choose<input type="file" accept="image/*" class="hidden" data-edimg="${k}"></label></div></div>`;
-  if(type==='emoji') return `<div class="f" data-fk="${k}" style="grid-column:1/-1"><b>${label}</b><div class="emojis">${EMOJIS.map(e=>`<button class="${e===v?'on':''}" data-act="edemoji" data-k="${k}" data-v="${e}">${e}</button>`).join('')}</div></div>`;
+  if(type==='image') return `<div class="f" data-fk="${k}"><b>${label}</b><div class="row">${v?`<img src="${v}" style="width:56px;height:56px;border-radius:50%;object-fit:cover" alt="">`:''}<label class="btn small">${svg('camera')}Choose<input type="file" accept="image/*" class="hidden" data-edimg="${k}"></label></div></div>`;
+  if(type==='emoji') return `<div class="f" data-fk="${k}" style="grid-column:1/-1"><b>${label}</b><div class="icons">${ICON_CHOICES.map(k=>`<button class="${k===v?'on':''}" data-act="edemoji" data-k="${k}" data-v="${k}" aria-label="${k}">${svg(k,'')}</button>`).join('')}</div></div>`;
   return `<label class="f" data-fk="${k}">${label}${h}<input type="${type}" data-ed="${k}" value="${esc(v==null?'':v)}"></label>`;
 }
 function edVis(){
@@ -870,16 +1080,16 @@ function edCollect(){
 let msgDraft=null, rec=null, recChunks=[], recBlob=null, recStream=null;
 function openMsgEditor(id){
   const ex=id?S.messages.find(m=>m.id===id):null;
-  msgDraft=JSON.parse(JSON.stringify(ex||{id:uid(),label:'',text:'',icon:'💬',image:'',color:'#A23B72',onHome:true,audio:false}));
+  msgDraft=JSON.parse(JSON.stringify(ex||{id:uid(),label:'',text:'',icon:'message',image:'',color:'#B4506F',onHome:true,audio:false}));
   recBlob=null;
   modal(`<h2>${ex?'Edit':'New'} audio message</h2>
    <label class="f">Name on the tile<input type="text" id="mg_label" value="${esc(msgDraft.label)}" placeholder="For example: Hello from Sal"></label>
-   <div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px">🎙️ Voice recording</div>
-    <div class="row"><button class="btn primary" data-act="recstart" id="recBtn">● Record</button><button class="btn" data-act="recplay">▶ Listen</button><label class="btn small">Or upload a sound file<input type="file" accept="audio/*" class="hidden" data-audfile="1"></label>${msgDraft.audio?'<button class="btn small danger" data-act="recdel">Delete recording</button>':''}</div>
+   <div class="card" style="margin-top:12px"><div style="font-weight:700;margin-bottom:6px;display:flex;gap:8px;align-items:center">${svg('mic')}Voice recording</div>
+    <div class="row"><button class="btn primary" data-act="recstart" id="recBtn">${svg('mic')}Record</button><button class="btn" data-act="recplay">${svg('play')}Listen</button><label class="btn small">Or upload a sound file<input type="file" accept="audio/*" class="hidden" data-audfile="1"></label>${msgDraft.audio?'<button class="btn small danger" data-act="recdel">Delete recording</button>':''}</div>
     <div id="recStatus" style="margin-top:6px;color:var(--muted)">${msgDraft.audio?'A recording is saved.':'No recording yet.'}</div></div>
    <label class="f" style="margin-top:12px">Or type words to be read out<span class="h">Used when there is no recording</span><textarea id="mg_text">${esc(msgDraft.text)}</textarea></label>
-   <div style="font-weight:700;margin:12px 0 6px">Picture</div><div class="row">${msgDraft.image?`<img src="${msgDraft.image}" style="width:70px;height:70px;border-radius:14px;object-fit:cover" alt="">`:''}<label class="btn">📷 Use a photo<input type="file" accept="image/*" class="hidden" data-msgimg="1"></label>${msgDraft.image?'<button class="btn small danger" data-act="msgnoimg">Remove photo</button>':''}</div>
-   <div class="emojis" style="margin-top:8px">${EMOJIS.map(e=>`<button class="${e===msgDraft.icon?'on':''}" data-act="msgicon" data-v="${e}">${e}</button>`).join('')}</div>
+   <div style="font-weight:700;margin:12px 0 6px">Picture</div><div class="row">${msgDraft.image?`<img src="${msgDraft.image}" style="width:70px;height:70px;border-radius:14px;object-fit:cover" alt="">`:''}<label class="btn">${svg('camera')}Use a photo<input type="file" accept="image/*" class="hidden" data-msgimg="1"></label>${msgDraft.image?'<button class="btn small danger" data-act="msgnoimg">Remove photo</button>':''}</div>
+   <div style="margin-top:8px"><div class="icons">${ICON_CHOICES.map(k=>`<button class="${k===msgDraft.icon?'on':''}" data-act="msgicon"  data-v="${k}" aria-label="${k}">${svg(k,'')}</button>`).join('')}</div></div>
    <div style="font-weight:700;margin:12px 0 6px">Colour</div><div class="swatches">${PALETTE.map(c=>`<button style="background:${c}" class="${c===msgDraft.color?'on':''}" data-act="msgcolor" data-v="${c}"></button>`).join('')}</div>
    <label class="chk" style="margin-top:12px"><input type="checkbox" id="mg_home" ${msgDraft.onHome?'checked':''}> Show as a tile on the home screen</label>
    <div class="row" style="justify-content:space-between;margin-top:18px">${ex?'<button class="btn danger" data-act="msgdel">Delete</button>':'<span></span>'}<div class="row"><button class="btn" data-act="closemodal">Cancel</button><button class="btn primary" data-act="msgsave">Save</button></div></div>`);
@@ -891,8 +1101,8 @@ async function recStart(){
     const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
     rec=new MediaRecorder(recStream,mt?{mimeType:mt}:undefined); recChunks=[];
     rec.ondataavailable=e=>{ if(e.data.size) recChunks.push(e.data) };
-    rec.onstop=()=>{ recBlob=new Blob(recChunks,{type:rec.mimeType||'audio/mp4'}); recStream.getTracks().forEach(t=>t.stop()); const b=$('#recBtn'); if(b) b.textContent='● Record again'; const s=$('#recStatus'); if(s) s.textContent='Recorded. Tap Listen to check it, then Save.'; };
-    rec.start(); $('#recBtn').textContent='■ Stop'; $('#recStatus').textContent='Recording... speak now.';
+    rec.onstop=()=>{ recBlob=new Blob(recChunks,{type:rec.mimeType||'audio/mp4'}); recStream.getTracks().forEach(t=>t.stop()); const b=$('#recBtn'); if(b) b.innerHTML=svg('mic')+'Record again'; const s=$('#recStatus'); if(s) s.textContent='Recorded. Tap Listen to check it, then Save.'; };
+    rec.start(); $('#recBtn').innerHTML=svg('x')+'Stop'; $('#recStatus').textContent='Recording... speak now.';
   }catch(e){ toast('Could not use the microphone. Check the browser has permission.'); }
 }
 function stopRec(){ try{ if(rec&&rec.state==='recording') rec.stop(); }catch(e){} }
@@ -911,8 +1121,8 @@ function logView(){
   ${recent.length>1?`<h2 style="font-size:1.15rem;margin:18px 0 6px">Trends</h2><div class="legend">${MEASURES.slice(0,4).map(m=>`<span><i style="background:${m[2]}"></i>${m[1]}</span>`).join('')}</div>${chartSVG(recent)}`:''}
   <h2 style="font-size:1.15rem;margin:18px 0 6px">History</h2>
   <div style="overflow:auto"><table class="tbl"><tr><th>Date</th><th>Mood</th><th>Memory</th><th>Orientation</th><th>Calm</th><th>Stage</th><th>Changes noticed</th><th>Notes</th><th></th></tr>
-  ${L.slice().reverse().slice(0,100).map(l=>`<tr><td>${esc(l.date)}${l.self?' <span title="From the person">🙂</span>':''}</td><td>${l.mood||''}</td><td>${l.memory||''}</td><td>${l.orientation||''}</td><td>${l.calm||''}</td><td>${l.stage?l.stage:''}</td><td>${esc((l.behaviours||[]).join(', '))}</td><td>${esc(l.notes||'')}</td><td>${l.self?'':`<button class="btn small" data-act="editlog" data-id="${l.id}">Edit</button>`}</td></tr>`).join('')||'<tr><td colspan="9">No check-ins yet.</td></tr>'}</table></div>
-  <div class="row" style="margin-top:12px"><button class="btn" data-act="exportcsv">⬇️ Download as spreadsheet (CSV)</button><button class="btn" data-act="printreport">🖨️ Print report</button></div>
+  ${L.slice().reverse().slice(0,100).map(l=>`<tr><td>${esc(l.date)}${l.self?' <span title="From the person" style="color:var(--muted)">(self)</span>':''}</td><td>${l.mood||''}</td><td>${l.memory||''}</td><td>${l.orientation||''}</td><td>${l.calm||''}</td><td>${l.stage?l.stage:''}</td><td>${esc((l.behaviours||[]).join(', '))}</td><td>${esc(l.notes||'')}</td><td>${l.self?'':`<button class="btn small" data-act="editlog" data-id="${l.id}">Edit</button>`}</td></tr>`).join('')||'<tr><td colspan="9">No check-ins yet.</td></tr>'}</table></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="exportcsv">${svg('download')}Download as spreadsheet (CSV)</button><button class="btn" data-act="printreport">${svg('print')}Print report</button></div>
   <div class="note">The stage scale follows the 7 step Global Deterioration Scale. Agree the stage with the person’s doctor rather than guessing.</div>`;
 }
 function chartSVG(L){
@@ -1007,7 +1217,7 @@ function parseICS(txt,source){
       const end=e.rule.freq==='DAILY'?addDays(s,n*iv):e.rule.freq==='WEEKLY'?addDays(s,Math.ceil((n+1)/Math.max(1,(e.rule.byday||[1]).length))*7*iv):e.rule.freq==='MONTHLY'?new Date(s.getFullYear(),s.getMonth()+n*iv,s.getDate()):new Date(s.getFullYear()+n,s.getMonth(),s.getDate());
       e.rule.until=ymd(end); }
     delete e.count;
-    return {id:uid(),title:e.title||'Appointment',date:e.date,time:e.time||'',where:e.where||'',notes:'',who:'',icon:'📅',source,rule:e.rule||null};
+    return {id:uid(),title:e.title||'Appointment',date:e.date,time:e.time||'',where:e.where||'',notes:'',who:'',icon:'calendar',source,rule:e.rule||null};
   });
 }
 function importICS(txt,name,url,existingId){
@@ -1039,7 +1249,7 @@ function loadSample(){
   const t=ymd(new Date()), tm=ymd(addDays(new Date(),1)), d3=ymd(addDays(new Date(),3));
   Object.assign(S.person,{name:'Margaret Wilson',preferred:'Marg',address:'12 Jacaranda Street',aboutNote:'You live with your daughter Sal. You love your garden, your dog Rosie and a cup of tea at 3 o’clock.'});
   S.contacts=[{id:uid(),name:'Sal',relation:'Daughter',type:'Family',phone:'0400 000 001',showPerson:true,photo:''},{id:uid(),name:'Peter',relation:'Son',type:'Family',phone:'0400 000 002',showPerson:true,photo:''},{id:uid(),name:'Dr Nguyen',relation:'GP',type:'Doctor or health',phone:'07 0000 0000',showPerson:true,photo:''}];
-  S.events=[{id:uid(),title:'Doctor’s appointment',date:t,time:'10:30',who:'Sal',where:'Medical Centre',notes:'',icon:'🏥',source:'app'},{id:uid(),title:'Lawn bowls',date:tm,time:'14:00',who:'Peter',where:'Bowls Club',notes:'',icon:'🎳',source:'app'},{id:uid(),title:'Hairdresser',date:d3,time:'11:00',who:'Sal',where:'',notes:'',icon:'✂️',source:'app'}];
+  S.events=[{id:uid(),title:'Doctor’s appointment',date:t,time:'10:30',who:'Sal',where:'Medical Centre',notes:'',icon:'stethoscope',source:'app'},{id:uid(),title:'Lawn bowls',date:tm,time:'14:00',who:'Peter',where:'Bowls Club',notes:'',icon:'star',source:'app'},{id:uid(),title:'Hairdresser',date:d3,time:'11:00',who:'Sal',where:'',notes:'',icon:'scissors',source:'app'}];
   S.reminders=[
     {id:uid(),title:'Morning tablets',type:'medication',time:'08:30',message:'Take the tablets from today’s box with a glass of water.',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
     {id:uid(),title:'Breakfast',type:'meal',time:'09:00',message:'',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
@@ -1050,8 +1260,8 @@ function loadSample(){
   S.medical.meds=[{id:uid(),name:'Donepezil',dose:'1 tablet',when:'8:30am with breakfast',notes:''}];
   S.medical.allergies='Penicillin';
   const sm=uid(), dm=uid();
-  S.messages=[{id:sm,label:'Hello from Sal',text:'Hi Mum, it’s Sal. I’m at work and I’ll be home at 5 o’clock. Love you.',icon:'👩',image:'',color:'#A23B72',onHome:true,audio:false},{id:dm,label:'Lock the door',text:'Before bed, check the front door is locked and the key is on the hook.',icon:'🚪',image:'',color:'#1B2A41',onHome:true,audio:false}];
-  S.tiles=S.tiles.filter(x=>x.type!=='msgref').concat([{id:'m_'+sm,type:'msgref',msgId:sm,color:'#A23B72',size:'n',show:true,icon:'👩',image:'',label:''},{id:'m_'+dm,type:'msgref',msgId:dm,color:'#1B2A41',size:'n',show:true,icon:'🚪',image:'',label:''}]);
+  S.messages=[{id:sm,label:'Hello from Sal',text:'Hi Mum, it’s Sal. I’m at work and I’ll be home at 5 o’clock. Love you.',icon:'user',image:'',color:'#B4506F',onHome:true,audio:false},{id:dm,label:'Lock the door',text:'Before bed, check the front door is locked and the key is on the hook.',icon:'door',image:'',color:'#24375A',onHome:true,audio:false}];
+  S.tiles=S.tiles.filter(x=>x.type!=='msgref').concat([{id:'m_'+sm,type:'msgref',msgId:sm,color:'#B4506F',size:'n',show:true,icon:'user',image:'',label:''},{id:'m_'+dm,type:'msgref',msgId:dm,color:'#24375A',size:'n',show:true,icon:'door',image:'',label:''}]);
   const L=[]; for(let i=20;i>=1;i--){ const r=()=>Math.max(1,Math.min(5,Math.round(3.6+Math.sin(i/3)*0.8+(Math.random()-.5)))); L.push({id:uid(),date:ymd(addDays(new Date(),-i)),mood:r(),memory:Math.max(1,r()-1),orientation:r(),calm:r(),sleep:r(),appetite:r(),independence:r(),stage:3,behaviours:i%5===0?['Repeating questions']:i%7===0?['Late afternoon confusion']:[],notes:i===4?'Bit unsettled after visitors left.':'',by:'Sal'}); }
   S.logs=L; S.setup=true; save();
 }
@@ -1076,7 +1286,7 @@ const ACT={
   remdone(el){ const ds=ymd(new Date()); S.done[ds]=S.done[ds]||{}; S.done[ds][el.dataset.id]=Date.now(); save(); closeModal(); say('Well done'); render(); },
   snooze(el){ snoozed[el.dataset.id]=Date.now()+10*60e3; closeModal(); say('I will remind you again in 10 minutes'); },
   feel(el){ const v=+el.dataset.v; S.logs.push({id:uid(),date:ymd(new Date()),mood:v,self:true,notes:'',behaviours:[]}); save(); say(v>=4?'That is lovely to hear. Thank you.':v===3?'Thank you for telling me.':'Thank you for telling me. Maybe call someone from My People for a chat.'); setTimeout(()=>go('home'),2500); },
-  call000(){ modal(`<div class="alert"><div class="e">🚑</div><div class="ttl">Call 000?</div><div class="msg">Only for an emergency.</div><div class="row"><a class="bigbtn primary" style="background:#B3261E;border-color:#B3261E;text-decoration:none" href="tel:000">📞 Yes, call 000</a><button class="bigbtn" data-act="closemodal">No, go back</button></div></div>`); say('Call triple zero? Only for an emergency.'); },
+  call000(){ modal(`<div class="alert"><div class="bigic" style="--c:#B3261E">${svg('ambulance','')}</div><div class="ttl">Call 000?</div><div class="msg">Only for an emergency.</div><div class="row"><a class="bigbtn primary" style="background:#B3261E;border-color:#B3261E;text-decoration:none" href="tel:000">${svg('phone','')}Yes, call 000</a><p style="width:100%;color:var(--muted);margin:4px 0 0">Or dial 000 on any phone.</p><button class="bigbtn" data-act="closemodal">No, go back</button></div></div>`); say('Call triple zero? Only for an emergency.'); },
   carer(){ askPin(); },
   pin(el){ pinKey(el.dataset.k); },
   forgotpin(){ modal(`<h2>Forgot the PIN?</h2><p>Type RESET below to set the PIN back to 1234. Your information is kept.</p><input type="text" id="resetTxt"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn primary" data-act="doreset">Reset PIN</button></div>`); },
@@ -1090,7 +1300,8 @@ const ACT={
   sec(el){ sec=el.dataset.v; renderSettings(); $('#settings main').scrollTop=0; },
   closesettings(){ syncMsgTiles(); save(); closeSettings(); },
   clearpath(el){ setPath(el.dataset.v,''); save(); renderSettings(); },
-  theme(el){ S.theme=el.dataset.v; save(); document.body.className='theme-'+S.theme; renderSettings(); },
+  tilestyle(el){ S.tileStyle=el.dataset.v; save(); applyLook(); renderSettings(); },
+  theme(el){ S.theme=el.dataset.v; save(); applyLook(); renderSettings(); },
   scale(el){ S.scale=+el.dataset.v; save(); document.documentElement.style.setProperty('--scale',S.scale); renderSettings(); },
   radius(el){ S.radius=el.dataset.v; document.documentElement.style.setProperty('--radius',S.radius); save(); renderSettings(); },
   testvoice(){ say(`Hello${S.person.preferred?' '+S.person.preferred:''}. This is how I will read things out loud.`); },
@@ -1100,13 +1311,13 @@ const ACT={
   tmove(el){ const i=S.tiles.findIndex(x=>x.id===el.dataset.id), j=i+(+el.dataset.d); if(j<0||j>=S.tiles.length) return; [S.tiles[i],S.tiles[j]]=[S.tiles[j],S.tiles[i]]; S.setup=true; save(); renderSettings(); },
   tedit(el){ tileEditor(el.dataset.id); },
   te_color(el){ teDraft.color=el.dataset.v; $$('.swatches button').forEach(b=>b.classList.toggle('on',b===el)); },
-  te_icon(el){ teDraft.icon=el.dataset.v; teDraft.image=''; $$('.emojis button').forEach(b=>b.classList.toggle('on',b===el)); },
+  te_icon(el){ teDraft.icon=el.dataset.v; teDraft.image=''; $$('.icons button').forEach(b=>b.classList.toggle('on',b===el)); },
   te_noimg(el){ teDraft.image=''; el.remove(); },
   te_save(el){ const t=S.tiles.find(x=>x.id===el.dataset.id); if($('#te_label')) t.label=$('#te_label').value||t.label; t.color=teDraft.color; t.icon=teDraft.icon; t.image=teDraft.image; if($('#te_live')) t.live=$('#te_live').checked;
     if(t.type==='msgref'){ const m=S.messages.find(x=>x.id===t.msgId); if(m) m.color=t.color; } save(); closeModal(); renderSettings(); },
   addcustom(){ sec='messages'; renderSettings(); openMsgEditor(); },
   edit(el){ openEditor(el.dataset.k,el.dataset.id); },
-  edemoji(el){ edDraft[el.dataset.k]=el.dataset.v; $$('.emojis button').forEach(b=>b.classList.toggle('on',b===el)); },
+  edemoji(el){ edDraft[el.dataset.k]=el.dataset.v; $$('.icons button').forEach(b=>b.classList.toggle('on',b===el)); },
   edsave(){ edCollect(); const sc=SCHEMA[edKind]; const L=sc.list(); const first=sc.fields[0][0]; if(!String(edDraft[first]||'').trim()){ toast('Please fill in '+sc.fields[0][1].toLowerCase()); return; }
     const i=L.findIndex(x=>x.id===edDraft.id); if(i>=0) L[i]=edDraft; else L.push(edDraft); save(); closeModal(); renderSettings(); },
   eddel(){ const sc=SCHEMA[edKind]; const L=sc.list(); const i=L.findIndex(x=>x.id===edDraft.id); confirmBox('Delete this '+sc.title.toLowerCase()+'?',()=>{ if(i>=0) L.splice(i,1); save(); renderSettings(); }); },
@@ -1126,7 +1337,7 @@ const ACT={
   recstart(){ recStart(); },
   recplay(){ recPlay(); },
   recdel(){ msgDraft.audio=false; msgDraft._delAudio=true; recBlob=null; $('#recStatus').textContent='Recording will be removed when you save.'; },
-  msgicon(el){ msgDraft.icon=el.dataset.v; msgDraft.image=''; $$('.emojis button').forEach(b=>b.classList.toggle('on',b===el)); },
+  msgicon(el){ msgDraft.icon=el.dataset.v; msgDraft.image=''; $$('.icons button').forEach(b=>b.classList.toggle('on',b===el)); },
   msgcolor(el){ msgDraft.color=el.dataset.v; $$('.swatches button').forEach(b=>b.classList.toggle('on',b===el)); },
   msgnoimg(el){ msgDraft.image=''; el.remove(); },
   async msgsave(){ stopRec(); await new Promise(r=>setTimeout(r,250));
@@ -1214,7 +1425,7 @@ if(firstRun){
   modal(`<h2>Welcome to My Day</h2><p>A simple daily dashboard for someone living with dementia, set up by a carer.</p><p style="color:var(--muted)">Want to look around with example information first?</p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="firstfresh">Start fresh</button><button class="btn primary" data-act="firstsample">Show me an example</button></div>`);
 } else if(S.readMorning && new Date().getHours()>=5 && new Date().getHours()<12 && S.lastMorning!==ymd(new Date())){
   S.lastMorning=ymd(new Date()); save();
-  modal(`<div class="alert"><div class="e">☀️</div><div class="ttl">Good morning${S.person.preferred?', '+esc(S.person.preferred):''}!</div><div class="msg">Tap to hear about your day.</div><div class="row"><button class="bigbtn primary" data-act="morning">🔊 Hear my day</button><button class="bigbtn" data-act="closemodal">Not now</button></div></div>`);
+  modal(`<div class="alert"><div class="bigic art">${wxArt(0)}</div><div class="ttl">Good morning${S.person.preferred?', '+esc(S.person.preferred):''}!</div><div class="msg">Tap to hear about your day.</div><div class="row"><button class="bigbtn primary" data-act="morning">${svg('speaker','')}Hear my day</button><button class="bigbtn" data-act="closemodal">Not now</button></div></div>`);
 }
 </script>
 </body>
