@@ -255,6 +255,75 @@ body.tiles-bold .pt{background:var(--c);color:#fff;border-color:transparent}body
   .agenda .aic{width:44px;height:44px}
   .faces{grid-template-columns:repeat(3,1fr)}
 }
+/* ---------- inner page polish ---------- */
+.tclock{font-family:var(--display);font-weight:600;font-size:1.5rem;color:var(--muted);white-space:nowrap;padding:0 6px}
+.tclock small{font-size:.65em;margin-left:3px}
+.agenda{--tw:118px}
+.agenda li{position:relative;border-bottom:none;padding:12px 10px}
+.agenda li::before{content:'';position:absolute;left:calc(10px + var(--tw) + 18px + 27px);top:0;bottom:0;width:2px;background:var(--line)}
+.agenda li:first-child::before{top:50%}.agenda li:last-child::before{bottom:50%}.agenda li:only-child::before{display:none}
+.agenda .t{min-width:var(--tw);width:var(--tw);text-align:right;order:-1}
+.agenda .aic{position:relative;z-index:1;box-shadow:0 0 0 5px var(--card)}
+.agenda li.next .aic{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 9%,var(--card)),0 0 0 7px var(--accent)}
+.agenda li.done .aic{background:var(--ok);color:#fff}
+.agenda li.next .what{font-weight:700}
+.prog{display:flex;align-items:center;gap:16px;margin-top:6px}
+.prog .bar{flex:1;height:14px;border-radius:999px;background:var(--soft);overflow:hidden}
+.prog .bar i{display:block;height:100%;border-radius:inherit;background:var(--ok);transition:width .4s ease}
+.prog .lbl{font-family:var(--display);font-weight:600;font-size:1.15rem;white-space:nowrap}
+.dayhero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:center}
+.dayhero .big{font-family:var(--display);font-weight:600;font-size:2.4rem;line-height:1.1;letter-spacing:-.02em}
+.dayhero .dt{font-size:1.35rem;color:var(--muted);margin-top:6px}
+.wxmini{display:flex;align-items:center;gap:14px;background:var(--soft);border-radius:20px;padding:14px 18px}
+.wxmini svg{width:72px;height:72px;flex:0 0 auto}
+.wxmini .tp{font-family:var(--display);font-weight:600;font-size:2rem;line-height:1}
+.wxmini .wr{font-size:1.05rem;color:var(--muted);margin-top:4px;line-height:1.3}
+.dayrow{display:flex;gap:22px;align-items:flex-start}
+.dbadge{flex:0 0 auto;width:96px;text-align:center;border-radius:22px;background:var(--soft);padding:12px 6px}
+.dbadge .wd{font-family:var(--display);font-weight:600;font-size:1rem;color:var(--muted);text-transform:none}
+.dbadge .dn{font-family:var(--display);font-weight:600;font-size:2.6rem;line-height:1.05;letter-spacing:-.03em}
+.dbadge .mo{font-size:.95rem;color:var(--muted)}
+.dbadge.today{background:var(--accent);color:#fff}.dbadge.today .wd,.dbadge.today .mo{color:rgba(255,255,255,.85)}
+body.theme-contrast .dbadge.today{color:#000}
+.dayrow .grow{flex:1;min-width:0}
+.dayrow .agenda{--tw:104px}
+.people .card{flex-direction:column;align-items:stretch;text-align:center;gap:10px;padding:26px 22px}
+.people .person img,.people .person .av{width:120px;height:120px;margin:0 auto;font-size:2.6rem}
+.people .callbtn{justify-content:center;width:100%;min-height:62px;font-size:1.3rem;margin-top:12px}
+.people .em{background:color-mix(in srgb,#B3261E 7%,var(--card));border-color:color-mix(in srgb,#B3261E 30%,var(--line))}
+.aboutgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.profile{text-align:center;padding:30px 26px}
+.profile img,.profile .av{width:160px;height:160px;border-radius:50%;object-fit:cover;margin:0 auto 14px;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:3.2rem;color:#fff;background:#4B5868}
+.profile .nm{font-family:var(--display);font-weight:600;font-size:2.1rem;letter-spacing:-.02em}
+.profile .ad{display:inline-flex;gap:8px;align-items:center;font-size:1.25rem;color:var(--muted);margin-top:6px}
+.profile .nt{font-size:1.35rem;line-height:1.5;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);text-align:left}
+.allergy{background:color-mix(in srgb,#B3261E 7%,var(--card));border-color:color-mix(in srgb,#B3261E 30%,var(--line))}
+.thanks{text-align:center;padding:40px 24px}
+.thanks svg{width:180px;height:180px}
+.thanks .lead{margin:18px 0 24px}
+.wxcard{background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 22%,var(--card)),var(--card) 70%)}
+.days .card.today{outline:3px solid var(--accent)}
+@media (max-width:760px){
+  .tclock{display:none}
+  .agenda{--tw:78px}
+  .dayhero,.aboutgrid{grid-template-columns:1fr}
+  .dayhero .big{font-size:1.7rem}
+  .dayrow{flex-direction:column;gap:10px}
+  .dbadge{display:flex;gap:10px;align-items:baseline;width:auto;padding:8px 14px}
+  .dbadge .dn{font-size:1.6rem}
+}
+/* ---------- arrange mode ---------- */
+.arrbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:20px;padding:12px 14px 12px 18px;margin:0 0 14px;flex:0 0 auto}
+.arrbar .at{font-family:var(--display);font-weight:600;font-size:1.1rem;flex:1;min-width:220px;line-height:1.25}
+.arrbar .at span{display:block;font-family:inherit;font-weight:400;font-size:.9rem;color:var(--muted)}
+.arrbar .hid{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.arrbar .hid b{font-size:.85rem;color:var(--muted);font-weight:400}
+.tile.edit{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline:2px dashed color-mix(in srgb,var(--c) 55%,transparent);outline-offset:-7px}
+.tile.lift{transform:scale(1.04);box-shadow:0 24px 60px -12px rgba(0,0,0,.4);z-index:5;cursor:grabbing}
+.tools{position:absolute;right:clamp(6px,3cqmin,14px);top:clamp(6px,3cqmin,14px);display:flex;gap:6px;z-index:2}
+.tools button{display:inline-flex;align-items:center;gap:5px;border:none;border-radius:999px;padding:8px 12px;font-family:var(--display);font-weight:600;font-size:14px;background:var(--ink);color:var(--card);min-height:40px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tools button svg{width:16px;height:16px}
+.tile.edit .pill{display:none}
 #printArea{display:none}
 @media print{
   body *{visibility:hidden}
@@ -588,7 +657,7 @@ function clothingFor(t){ const b=S.clothing.find(b=>t>=b.min&&t<=b.max); return 
 function wxToday(w){ return w&&w.days&&w.days[0]?w.days[0]:null; }
 
 /* ---------- router ---------- */
-let view='home';
+let view='home', arranging=false;
 function go(v){ view=v; hush(); render(); }
 function render(){
   applyLook();
@@ -645,6 +714,7 @@ function tileHTML(t,opts={}){
     const avs=L&&L.avs?`<div class="avs">${L.avs.map((c,i)=>`<span style="--c:${PALETTE[(i*3)%PALETTE.length]}">${c.photo?`<img src="${c.photo}" alt="">`:esc(initials(c.name))}</span>`).join('')}</div>`:'';
     body=`<div class="t-top">${chip}${play}</div><div class="t-body">${avs}<div class="lb">${esc(t.label)}</div>${L&&L.sub?`<div class="sub">${esc(L.sub)}</div>`:''}</div>`;
   }
+  if(opts.edit){ const nx='Size: '+({n:'Normal',w2:'Wide',big:'Big'}[t.size||'n']); return `<div class="${cls} edit" style="--c:${t.color}" data-id="${t.id}" data-drag="1"><div class="tools"><button data-act="asz" data-id="${t.id}" aria-label="Change size">${svg('layout')}${nx}</button><button data-act="ahide" data-id="${t.id}" aria-label="Hide tile">${svg('eyeOff')}Hide</button></div>${body}</div>`; }
   return `<button class="${cls}" style="--c:${t.color}" data-act="${opts.noact?'':'tile'}" data-id="${t.id}" data-say="${esc(say)}">${body}</button>`;
 }
 function homeTiles(){
@@ -657,6 +727,13 @@ function vHome(){
   const name=p.preferred||p.name;
   const showHead=h.greeting||h.clock||h.weather;
   const tiles=homeTiles();
+  if(arranging){
+    const hidden=S.tiles.filter(t=>t.show===false).map(t=>{ if(t.type==='msgref'){ const m=S.messages.find(x=>x.id===t.msgId); return m?{id:t.id,label:m.label,icon:m.icon,color:t.color}:null; } return t; }).filter(Boolean);
+    return `<div class="arrbar"><div class="at">Arrange the home screen<span>Drag tiles to move them. Use Size and Hide on each tile. The rest fill the gaps on their own.</span></div>
+      ${hidden.length?`<div class="hid"><b>Hidden:</b>${hidden.map(t=>`<button class="btn small" data-act="aunhide" data-id="${t.id}" style="--c:${t.color}">${svg('plus')}${esc(t.label)}</button>`).join('')}</div>`:''}
+      <button class="btn primary" data-act="arrdone">${svg('check')}Done</button></div>
+      <div id="grid">${tiles.length?tiles.map(t=>tileHTML(t,{edit:true})).join(''):`<div class="card" style="grid-column:1/-1">All tiles are hidden. Tap a hidden tile above to bring it back.</div>`}</div>`;
+  }
   return `
   ${showHead?`<div class="orient">
     ${h.photo&&p.photo?`<img class="photo" src="${p.photo}" alt="">`:''}
@@ -700,7 +777,7 @@ window.addEventListener('resize',()=>{ if(view==='home') fitGrid(); });
 
 /* ---------- inner screens ---------- */
 function topbar(title,readText){
-  return `<div class="topbar"><button class="bigbtn" data-act="go" data-v="home" data-say="Home">${svg('home','')}<span class="bl">Home</span></button><h1 data-say="${esc(title)}">${esc(title)}</h1>${readText!==false?`<button class="bigbtn primary" data-act="readscreen" data-say="">${svg('speaker','')}<span class="bl">Read to me</span></button>`:''}</div>`;
+  return `<div class="topbar"><button class="bigbtn" data-act="go" data-v="home" data-say="Home">${svg('home','')}<span class="bl">Home</span></button><h1 data-say="${esc(title)}">${esc(title)}</h1><div class="tclock js-clockh" data-say="The time is ${clockNow()}">${clockHTML()}</div>${readText!==false?`<button class="bigbtn primary" data-act="readscreen" data-say="">${svg('speaker','')}<span class="bl">Read to me</span></button>`:''}</div>`;
 }
 function morningText(){
   const ds=ymd(new Date()), items=itemsFor(ds), name=S.person.preferred||S.person.name;
@@ -713,34 +790,41 @@ function morningText(){
   return t;
 }
 function agendaHTML(items,ds,withDone=true){
-  if(!items.length) return `<p class="summary" data-say="Nothing is planned" style="margin:6px 4px">Nothing is planned.</p>`;
+  if(!items.length) return `<p class="summary" data-say="Nothing is planned" style="margin:6px 4px;color:var(--muted)">Nothing is planned.</p>`;
   const isToday=ds===ymd(new Date()), hm=nowHM();
   const nextId=isToday?(items.find(i=>!i.done&&(i.time||'23:59')>=hm)||{}).id:null;
   return `<ul class="agenda">${items.map(i=>{
     const past=isToday&&i.time&&i.time<hm&&!i.done&&i.kind==='event';
     const col=i.kind==='rem'?(REM_COLORS[i.type]||'#2F6FA8'):'#7A4E9C';
     return `<li class="${i.done?'done':''} ${i.id===nextId?'next':''} ${past?'past':''}" data-say="${esc((i.time?fmtTime(i.time)+'. ':'')+i.title+'. '+(i.who?i.who+' will take you. ':'')+(i.where?'At '+i.where+'. ':'')+(i.notes||''))}">
-    <span class="aic" style="--c:${col}">${icon(i.icon)}</span><span class="t">${i.time?fmtTime(i.time):'Any time'}</span>
+    <span class="t">${i.time?fmtTime(i.time):'Any time'}</span><span class="aic" style="--c:${col}">${i.done?svg('check',''):icon(i.icon)}</span>
     <span class="what">${esc(i.title)}${i.id===nextId?'<span class="nb">Next</span>':''}${i.who?`<span class="sub2">${svg('user')}${esc(i.who)} will take you</span>`:''}${i.where?`<span class="sub2">${svg('pin')}${esc(i.where)}</span>`:''}${i.notes?`<span class="sub2">${esc(i.notes)}</span>`:''}</span>
     ${withDone&&i.kind==='rem'?`<button class="donebtn" data-act="done" data-id="${i.id}" data-ds="${ds}" data-say="${i.done?'Done':'Mark as done'}">${i.done?svg('check')+'Done':'Done?'}</button>`:''}
   </li>`;}).join('')}</ul>`;
 }
+function progressHTML(items){
+  const r=items.filter(i=>i.kind==='rem'); if(!r.length) return '';
+  const d=r.filter(i=>i.done).length, pc=Math.round(d/r.length*100);
+  const msg=d===r.length?'All done today. Well done!':`${d} of ${r.length} done`;
+  return `<div class="prog" data-say="${esc(msg)}"><div class="bar"><i style="width:${pc}%"></i></div><div class="lbl">${msg}</div></div>`;
+}
 function vToday(){
-  const ds=ymd(new Date()), name=S.person.preferred||S.person.name, d=new Date();
+  const ds=ymd(new Date()), name=S.person.preferred||S.person.name, d=new Date(), items=itemsFor(ds);
   return `<div class="screen">${topbar('My Day')}<div class="scroll">
-   <div class="card"><div class="lead js-morning" data-say="${esc(morningText())}">Good ${partOfDay()}${name?', '+esc(name):''}. Today is ${DAYNAMES[d.getDay()]} the ${ordinal(d.getDate())} of ${MONTHS[d.getMonth()]}.</div>
-   <div class="js-wxline"></div></div>
-   <div class="card">${agendaHTML(itemsFor(ds),ds)}</div>
+   <div class="card"><div class="dayhero"><div class="js-morning" data-say="${esc(morningText())}"><div class="big">Good ${partOfDay()}${name?', '+esc(name):''}</div><div class="dt">Today is ${DAYNAMES[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}</div></div>
+   <div class="js-wxline"></div></div>${progressHTML(items)?`<div style="margin-top:18px">${progressHTML(items)}</div>`:''}</div>
+   <div class="card">${agendaHTML(items,ds)}</div>
   </div></div>`;
 }
 function vReminders(){
   const ds=ymd(new Date()); const items=itemsFor(ds).filter(i=>i.kind==='rem');
-  return `<div class="screen">${topbar('Reminders')}<div class="scroll"><div class="card">${agendaHTML(items,ds)}</div></div></div>`;
+  return `<div class="screen">${topbar('Reminders')}<div class="scroll">${items.length?`<div class="card">${progressHTML(items)}</div>`:''}<div class="card">${agendaHTML(items,ds)}</div></div></div>`;
 }
 function vCalendar(){
   let h='';
   for(let i=0;i<14;i++){ const ds=ymd(addDays(new Date(),i)); const it=itemsFor(ds).filter(x=>x.kind==='event'||i===0); if(!it.length&&i>1) continue;
-    h+=`<div class="card"><h2 class="dayhead" data-say="${esc(dayLabel(ds))}">${esc(dayLabel(ds))}${i<2?` <span style="color:var(--muted);font-weight:400;font-size:1.05rem;font-family:inherit">${longDate(parseYmd(ds))}</span>`:''}</h2>${agendaHTML(it,ds,i===0)}</div>`; }
+    const d=parseYmd(ds);
+    h+=`<div class="card"><div class="dayrow"><div class="dbadge ${i===0?'today':''}" data-say="${esc(dayLabel(ds)+'. '+longDate(d))}"><div class="wd">${i===0?'Today':i===1?'Tomorrow':DAYNAMES[d.getDay()].slice(0,3)}</div><div class="dn">${d.getDate()}</div><div class="mo">${MONTHS[d.getMonth()].slice(0,3)}</div></div><div class="grow">${agendaHTML(it,ds,i===0)}</div></div></div>`; }
   return `<div class="screen">${topbar('Calendar')}<div class="scroll">${h}</div></div>`;
 }
 function vWeather(){
@@ -751,36 +835,37 @@ async function fillWeather(){
   const w=await getWeather();
   const chip=$('.js-wxchip');
   if(chip){ if(w){ chip.innerHTML=`${wxArt(w.code)}<span>${w.now}°</span>`; chip.dataset.say=`It is ${w.now} degrees and ${WX(w.code)[1].toLowerCase()}`; chip.classList.remove('hidden'); } }
-  if(view==='home'&&w){ let changed=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.type==='weather'&&t.live){ el.outerHTML=tileHTML(t); changed=true; } }); if(changed) fitGrid(); }
+  if(view==='home'&&w){ let changed=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.type==='weather'&&t.live){ el.outerHTML=tileHTML(t,{edit:arranging}); changed=true; } }); if(changed) fitGrid(); }
   const big=$('.js-wxbig');
   if(big){
     if(!w){ big.textContent='The weather is not available right now. Check the internet connection.'; return; }
     const d=wxToday(w), desc=WX(w.code)[1], wear=clothingFor(d?d.max:w.now);
+    const tint={0:'#F7B84B',1:'#F7B84B',2:'#F7B84B'}[w.code]||(w.code>=51?'#3C83C6':'#A7B3C3'); big.classList.add('wxcard'); big.style.setProperty('--tint',tint);
     big.innerHTML=`<div class="wxbig" data-say="It is ${w.now} degrees and ${desc.toLowerCase()}. Today will reach ${d?d.max:w.now} degrees.">
       ${wxArt(w.code)}<div><div class="temp">${w.now}°</div><div class="desc">${desc}. Today ${d?d.min:''} to ${d?d.max:''}°</div></div></div>
       <div class="wear" data-say="${esc(wear)}">${svg('shirt','')}<span>${esc(wear)}</span></div>${d&&d.rain>=50&&S.rainNote?`<div class="wear" data-say="${esc(S.rainNote)}">${svg('umbrella','')}<span>${esc(S.rainNote)}</span></div>`:''}`;
     $('.js-wxdays').innerHTML=w.days.slice(1,5).map(d=>`<div class="card" data-say="${esc(DAYNAMES[parseYmd(d.date).getDay()]+'. '+WX(d.code)[1]+'. Up to '+d.max+' degrees.')}"><div class="dayhead" style="font-size:1.15rem">${DAYNAMES[parseYmd(d.date).getDay()]}</div>${wxArt(d.code)}<div style="font-family:var(--display);font-size:1.6rem;font-weight:600">${d.max}°</div><div style="color:var(--muted)">${d.min}° low</div></div>`).join('');
   }
   const line=$('.js-wxline');
-  if(line&&w){ const d=wxToday(w); line.innerHTML=`<div class="wear">${wxArt(w.code)}<span>${d?d.max:w.now}° today. ${esc(clothingFor(d?d.max:w.now))}</span></div>`; const s=line.querySelector('.wear svg'); if(s){s.style.width='56px';s.style.height='56px'} const m=$('.js-morning'); if(m) m.dataset.say=morningText(); }
+  if(line&&w){ const d=wxToday(w); line.innerHTML=`<div class="wxmini" data-say="${esc((d?d.max:w.now)+' degrees today. '+clothingFor(d?d.max:w.now))}">${wxArt(w.code)}<div><div class="tp">${d?d.max:w.now}°</div><div class="wr">${esc(clothingFor(d?d.max:w.now))}</div></div></div>`; const m=$('.js-morning'); if(m) m.dataset.say=morningText(); }
 }
 function vMessages(){
   return `<div class="screen">${topbar('My Messages',false)}<div class="scroll">${S.messages.length?`<div class="msgs">${S.messages.map(m=>tileHTML({id:'m_'+m.id,type:'message',label:m.label,icon:m.icon,image:m.image,color:m.color||'#B4506F',size:'n',live:false})).join('')}</div>`:'<div class="card">No messages yet. A carer can record them in settings.</div>'}</div></div>`;
 }
 function vAbout(){
   const p=S.person,m=S.medical;
-  return `<div class="screen">${topbar('About Me')}<div class="scroll">
-   <div class="card person" data-say="My name is ${esc(p.name)}. ${p.address?'I live at '+esc(p.address):''}">${p.photo?`<img src="${p.photo}" alt="">`:`<div class="av" style="background:#4B5868">${esc(initials(p.name))}</div>`}<div><div class="nm" style="font-size:1.9rem">${esc(p.name||'Name not set')}</div>${p.address?`<div class="rl" style="font-size:1.2rem;display:flex;gap:6px;align-items:center">${svg('home')}${esc(p.address)}</div>`:''}</div></div>
-   ${p.aboutNote?`<div class="card summary" data-say="${esc(p.aboutNote)}">${esc(p.aboutNote)}</div>`:''}
-   ${m.meds.length?`<div class="card"><h2 class="dayhead">My medicines</h2><ul class="agenda">${m.meds.map(x=>`<li data-say="${esc(x.name+'. '+(x.dose||'')+'. '+(x.when||'')+'. '+(x.notes||''))}"><span class="aic" style="--c:#B4506F">${svg('pill','')}</span><span class="what">${esc(x.name)}${x.dose?`<span class="sub2">${esc(x.dose)}</span>`:''}${x.when?`<span class="sub2">${svg('clock')}${esc(x.when)}</span>`:''}${x.notes?`<span class="sub2">${esc(x.notes)}</span>`:''}</span></li>`).join('')}</ul></div>`:''}
-   ${m.allergies?`<div class="card" data-say="Allergies. ${esc(m.allergies)}"><h2 class="dayhead" style="display:flex;gap:8px;align-items:center;color:var(--danger)">${svg('alert')}Allergies</h2><div style="font-size:1.35rem">${esc(m.allergies)}</div></div>`:''}
-  </div></div>`;
+  const right=`${m.meds.length?`<div class="card"><h2 class="dayhead">My medicines</h2><ul class="agenda" style="--tw:0px">${m.meds.map(x=>`<li data-say="${esc(x.name+'. '+(x.dose||'')+'. '+(x.when||'')+'. '+(x.notes||''))}"><span class="t" style="display:none"></span><span class="aic" style="--c:#B4506F">${svg('pill','')}</span><span class="what">${esc(x.name)}${x.dose?`<span class="sub2">${esc(x.dose)}</span>`:''}${x.when?`<span class="sub2">${svg('clock')}${esc(x.when)}</span>`:''}${x.notes?`<span class="sub2">${esc(x.notes)}</span>`:''}</span></li>`).join('')}</ul></div>`:''}
+   ${m.allergies?`<div class="card allergy" data-say="Allergies. ${esc(m.allergies)}"><h2 class="dayhead" style="display:flex;gap:8px;align-items:center;color:var(--danger)">${svg('alert')}Allergies</h2><div style="font-size:1.35rem">${esc(m.allergies)}</div></div>`:''}`;
+  return `<div class="screen">${topbar('About Me')}<div class="scroll"><div class="aboutgrid">
+   <div class="card profile" data-say="My name is ${esc(p.name)}. ${p.address?'I live at '+esc(p.address)+'.':''} ${esc(p.aboutNote||'')}">${p.photo?`<img src="${p.photo}" alt="">`:`<div class="av">${esc(initials(p.name))}</div>`}<div class="nm">${esc(p.name||'Name not set')}</div>${p.address?`<div class="ad">${svg('home')}${esc(p.address)}</div>`:''}${p.aboutNote?`<div class="nt">${esc(p.aboutNote)}</div>`:''}</div>
+   <div>${right||'<div class="card" style="color:var(--muted)">A carer can add medicines and allergies in settings.</div>'}</div>
+  </div></div></div>`;
 }
 function vPeople(){
   const list=S.contacts.filter(c=>c.showPerson!==false);
   return `<div class="screen">${topbar('My People')}<div class="scroll"><div class="people">
-  ${list.map((c,i)=>`<div class="card person" data-say="${esc(c.name+'. '+(c.relation||''))}">${c.photo?`<img src="${c.photo}" alt="">`:`<div class="av" style="background:${PALETTE[(i*3)%PALETTE.length]}">${esc(initials(c.name))}</div>`}<div><div class="nm">${esc(c.name)}</div><div class="rl">${esc(c.relation||c.type||'')}</div>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone.replace(/\s/g,''))}" data-say="Call ${esc(c.name)}">${svg('phone','')}Call</a>`:''}</div></div>`).join('')}
-  <div class="card person" data-say="Emergency. Call triple zero"><div class="av" style="background:#B3261E">${svg('ambulance','')}</div><div><div class="nm">Emergency</div><div class="rl">Ambulance, police, fire</div><button class="callbtn" style="background:#B3261E" data-act="call000">${svg('phone','')}Call 000</button></div></div>
+  ${list.map((c,i)=>`<div class="card person" data-say="${esc(c.name+'. '+(c.relation||''))}">${c.photo?`<img src="${c.photo}" alt="">`:`<div class="av" style="background:${PALETTE[(i*3)%PALETTE.length]}">${esc(initials(c.name))}</div>`}<div><div class="nm">${esc(c.name)}</div><div class="rl">${esc(c.relation||c.type||'')}</div></div>${c.phone?`<a class="callbtn" href="tel:${esc(c.phone.replace(/\s/g,''))}" data-say="Call ${esc(c.name)}">${svg('phone','')}Call ${esc(c.name.length<=14?c.name:c.name.split(' ')[0])}</a>`:''}</div>`).join('')}
+  <div class="card person em" data-say="Emergency. Call triple zero"><div class="av" style="background:#B3261E">${svg('ambulance','')}</div><div><div class="nm">Emergency</div><div class="rl">Ambulance, police, fire</div></div><button class="callbtn" style="background:#B3261E" data-act="call000">${svg('phone','')}Call 000</button></div>
   </div>${!list.length?'<p>No people added yet. A carer can add them in settings.</p>':''}</div></div>`;
 }
 function vFeel(){
@@ -789,12 +874,13 @@ function vFeel(){
   <div class="faces">${f.map(x=>`<button data-act="feel" data-v="${x[1]}" data-say="${x[0]}">${faceArt(x[1])}${x[0]}</button>`).join('')}</div></div></div></div>`;
 }
 function vClock(){
+  const h=new Date().getHours(), night=h<6||h>=19;
   return `<div class="screen">${topbar('Clock')}<div class="scroll" style="display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center">
-   <div class="js-clock" style="font-family:var(--display);font-size:min(22vw,11rem);font-weight:600;line-height:1;letter-spacing:-.04em">${clockNow()}</div>
-   <div class="js-date" style="font-size:2.4rem;margin-top:14px">${longDate(new Date())}</div>
-   <div style="font-size:2rem;color:var(--muted);margin-top:6px">It is ${partOfDay()}</div></div></div>`;
+   <div style="width:120px;height:120px;margin-bottom:10px">${night?`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M40 10a22 22 0 1 0 14 34A18 18 0 0 1 40 10z" fill="#E8D9A8" stroke="#C9B46F" stroke-width="2.5"/></svg>`:wxArt(0)}</div>
+   <div class="js-clock" style="font-family:var(--display);font-size:min(20vw,10rem);font-weight:600;line-height:1;letter-spacing:-.04em">${clockNow()}</div>
+   <div class="js-date" style="font-family:var(--display);font-weight:600;font-size:2.4rem;margin-top:14px">${longDate(new Date())}</div>
+   <div style="font-size:2rem;color:var(--muted);margin-top:6px">It is ${partOfDay()}${night?'. Time to rest.':''}</div></div></div>`;
 }
-
 /* ---------- message playback ---------- */
 let curAudio=null;
 async function playMessage(id){
@@ -821,9 +907,9 @@ function checkReminders(){
   });
   $$('.js-clock').forEach(e=>e.textContent=clockNow()); $$('.js-clockh').forEach(e=>e.innerHTML=clockHTML());
   $$('.js-date').forEach(e=>e.textContent=longDate(new Date()));
-  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar'].includes(t.type)){ el.outerHTML=tileHTML(t); ch=true; } }); if(ch) fitGrid(); } }
+  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar'].includes(t.type)){ el.outerHTML=tileHTML(t,{edit:arranging}); ch=true; } }); if(ch) fitGrid(); } }
 }
-let lastLiveHM='';
+let lastLiveHM='', feelTimer;
 function showReminder(r){
   const ic=REM_TYPES[r.type]||'bell', col=REM_COLORS[r.type]||'#2F6FA8';
   chime();
@@ -899,7 +985,8 @@ person(){
 },
 home(){
   const t=S.tiles;
-  return `<h1>Home screen</h1><p class="intro">Drag the dots to change the order. Make the most important tiles <b>Big</b>, and hide the ones that are not needed any more. Hidden tiles keep their settings, so you can bring them back any time. The home screen always fits on one page.</p>
+  return `<h1>Home screen</h1><button class="btn primary" style="margin:0 0 14px" data-act="arrange">${svg('layout')}Arrange on the home screen</button>
+  <p class="intro">Easiest way: tap <b>Arrange on the home screen</b> and drag the tiles around with your finger. Or use the list below. Drag the dots to change the order. Make the most important tiles <b>Big</b>, and hide the ones that are not needed any more. Hidden tiles keep their settings, so you can bring them back any time. The home screen always fits on one page.</p>
   <div class="row" style="margin-bottom:10px">${check('Show greeting and date','home.greeting')}${check('Show clock','home.clock')}${check('Show weather badge','home.weather')}${check('Show their photo','home.photo')}</div>
   <div class="row" style="margin-bottom:12px"><span style="font-weight:700">Quick layouts:</span><button class="btn small" data-act="preset" data-v="full">Everything</button><button class="btn small" data-act="preset" data-v="simple">Simple (4 big tiles)</button><button class="btn small" data-act="preset" data-v="minimal">Very simple (2 tiles)</button></div>
   <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px" class="homegrid">
@@ -1285,13 +1372,21 @@ const ACT={
   done(el){ const ds=el.dataset.ds, id=el.dataset.id; S.done[ds]=S.done[ds]||{}; if(S.done[ds][id]) delete S.done[ds][id]; else { S.done[ds][id]=Date.now(); say('Well done'); } pruneDone(); save(); render(); },
   remdone(el){ const ds=ymd(new Date()); S.done[ds]=S.done[ds]||{}; S.done[ds][el.dataset.id]=Date.now(); save(); closeModal(); say('Well done'); render(); },
   snooze(el){ snoozed[el.dataset.id]=Date.now()+10*60e3; closeModal(); say('I will remind you again in 10 minutes'); },
-  feel(el){ const v=+el.dataset.v; S.logs.push({id:uid(),date:ymd(new Date()),mood:v,self:true,notes:'',behaviours:[]}); save(); say(v>=4?'That is lovely to hear. Thank you.':v===3?'Thank you for telling me.':'Thank you for telling me. Maybe call someone from My People for a chat.'); setTimeout(()=>go('home'),2500); },
+  feel(el){ const v=+el.dataset.v; S.logs.push({id:uid(),date:ymd(new Date()),mood:v,self:true,notes:'',behaviours:[]}); save();
+    const msg=v>=4?'That is lovely to hear. Thank you.':v===3?'Thank you for telling me.':'Thank you for telling me. Maybe call someone from My People for a chat.';
+    $('#app').innerHTML=`<div class="screen">${topbar('How I Feel',false)}<div class="scroll"><div class="card thanks">${faceArt(v)}<div class="lead">${esc(msg)}</div><div class="row" style="justify-content:center">${v<=2?`<button class="bigbtn primary" data-act="go" data-v="people">${svg('phone','')}My People</button>`:''}<button class="bigbtn" data-act="go" data-v="home">${svg('home','')}Home</button></div></div></div></div>`;
+    say(msg); clearTimeout(feelTimer); feelTimer=setTimeout(()=>{ if(view==='feel') go('home'); },12000); },
   call000(){ modal(`<div class="alert"><div class="bigic" style="--c:#B3261E">${svg('ambulance','')}</div><div class="ttl">Call 000?</div><div class="msg">Only for an emergency.</div><div class="row"><a class="bigbtn primary" style="background:#B3261E;border-color:#B3261E;text-decoration:none" href="tel:000">${svg('phone','')}Yes, call 000</a><p style="width:100%;color:var(--muted);margin:4px 0 0">Or dial 000 on any phone.</p><button class="bigbtn" data-act="closemodal">No, go back</button></div></div>`); say('Call triple zero? Only for an emergency.'); },
   carer(){ askPin(); },
   pin(el){ pinKey(el.dataset.k); },
   forgotpin(){ modal(`<h2>Forgot the PIN?</h2><p>Type RESET below to set the PIN back to 1234. Your information is kept.</p><input type="text" id="resetTxt"><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="closemodal">Cancel</button><button class="btn primary" data-act="doreset">Reset PIN</button></div>`); },
   doreset(){ if(($('#resetTxt').value||'').trim().toUpperCase()==='RESET'){ S.pin='1234'; S.pinChanged=false; save(); closeModal(); toast('PIN is now 1234'); } },
   closemodal(){ closeModal(); },
+  arrange(){ syncMsgTiles(); save(); arranging=true; $('#settings').classList.add('hidden'); view='home'; render(); },
+  arrdone(){ arranging=false; S.setup=true; save(); render(); },
+  asz(el){ const t=S.tiles.find(x=>x.id===el.dataset.id); if(!t) return; t.size={n:'w2',w2:'big',big:'n'}[t.size||'n']; save(); render(); },
+  ahide(el){ const t=S.tiles.find(x=>x.id===el.dataset.id); if(!t) return; t.show=false; if(t.type==='msgref'){ const m=S.messages.find(x=>x.id===t.msgId); if(m) m.onHome=false; } save(); render(); },
+  aunhide(el){ const t=S.tiles.find(x=>x.id===el.dataset.id); if(!t) return; t.show=true; if(t.type==='msgref'){ const m=S.messages.find(x=>x.id===t.msgId); if(m) m.onHome=true; } save(); render(); },
   overlay(el,e){ if(e.target===el && !$('.alert',el)) closeModal(); },
   confirmyes(){ const f=pendingYes; pendingYes=null; closeModal(); if(f) f(); },
   replaymsg(el){ playMessage(el.dataset.id); },
@@ -1370,7 +1465,7 @@ document.addEventListener('click',e=>{
   const inSettings=!$('#settings').classList.contains('hidden');
   const a=e.target.closest('[data-act]');
   // tap to hear (person screens only)
-  if(!inSettings&&S.tapToHear&&!e.target.closest('#modalRoot .modal input,#modalRoot .modal textarea')){
+  if(!inSettings&&!arranging&&S.tapToHear&&!e.target.closest('#modalRoot .modal input,#modalRoot .modal textarea')){
     const s=e.target.closest('[data-say]');
     const quiet=a&&['readscreen','done','feel','tile','remdone','snooze','replaymsg','morning','call000','carer','pin'].includes(a.dataset.act);
     if(s&&!quiet&&s.dataset.say) say(s.dataset.say);
@@ -1411,6 +1506,37 @@ document.addEventListener('pointerup',()=>{
   if(!drag) return; drag.item.classList.remove('dragging');
   const ids=$$('#tileList .item').map(x=>x.dataset.tid); S.tiles.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id)); S.setup=true; drag=null; save(); renderSettings();
 });
+
+/* ---------- drag tiles on the home screen (arrange mode) ---------- */
+let adrag=null;
+document.addEventListener('pointerdown',e=>{
+  if(!arranging||e.target.closest('.tools')) return;
+  const el=e.target.closest('[data-drag]'); if(!el) return;
+  adrag={el,x:e.clientX,y:e.clientY,moved:false,last:0}; try{el.setPointerCapture(e.pointerId)}catch(_){} e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{
+  if(!adrag) return;
+  if(!adrag.moved){ if(Math.hypot(e.clientX-adrag.x,e.clientY-adrag.y)<8) return; adrag.moved=true; adrag.el.classList.add('lift'); }
+  const now=Date.now(); if(now-adrag.last<120) return;
+  adrag.el.style.pointerEvents='none';
+  const over=document.elementFromPoint(e.clientX,e.clientY);
+  adrag.el.style.pointerEvents='';
+  const tgt=over&&over.closest('#grid [data-drag]');
+  if(tgt&&tgt!==adrag.el){
+    adrag.last=now;
+    const g=$('#grid'), kids=[...g.children], a=kids.indexOf(adrag.el), b=kids.indexOf(tgt);
+    g.insertBefore(adrag.el, a<b?tgt.nextSibling:tgt); fitGrid();
+  }
+});
+const endADrag=()=>{
+  if(!adrag) return; const moved=adrag.moved; adrag.el.classList.remove('lift'); adrag=null;
+  if(!moved) return;
+  const ids=$$('#grid [data-drag]').map(x=>x.dataset.id);
+  const vis=ids.map(id=>S.tiles.find(t=>t.id===id)).filter(Boolean);
+  const rest=S.tiles.filter(t=>!ids.includes(t.id));
+  S.tiles=vis.concat(rest); save(); fitGrid();
+};
+document.addEventListener('pointerup',endADrag); document.addEventListener('pointercancel',endADrag);
 
 /* ---------- start ---------- */
 load();
