@@ -1,6 +1,6 @@
 // My Day offline support. Keeps a copy of the app on the device so it still opens without internet.
 // Change the version number whenever index.html changes, so the iPad picks up the new copy.
-const CACHE = 'myday-v3';
+const CACHE = 'myday-v4';
 const CORE = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
