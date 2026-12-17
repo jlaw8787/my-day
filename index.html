@@ -386,6 +386,26 @@ body.theme-contrast .dbadge.today{color:#000}
   #printArea,#printArea *{visibility:visible}
   #printArea{display:block;position:absolute;inset:0;padding:20px;color:#000;background:#fff;font-size:12pt}
 }
+/* Photo slideshow when idle */
+.ss{position:fixed;inset:0;z-index:45;background:#0B1019;color:#fff;overflow:hidden;cursor:pointer}
+.ssl{position:absolute;inset:0;opacity:0;transition:opacity 1.6s ease}
+.ssl.on{opacity:1}
+.ssbg{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(34px) brightness(.5) saturate(1.1)}
+.ssimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ssl.on .ssimg{animation:sszoom var(--secs,12s) linear forwards}
+@keyframes sszoom{from{transform:scale(1)}to{transform:scale(1.05)}}
+.sscap{position:absolute;left:0;right:0;bottom:0;padding:clamp(40px,10vh,110px) clamp(20px,5vw,60px) max(clamp(22px,5vh,48px),env(safe-area-inset-bottom));background:linear-gradient(to top,rgba(5,8,14,.82),rgba(5,8,14,0));font-family:var(--display);font-weight:600;font-size:clamp(28px,5vmin,58px);line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.sstop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:max(18px,env(safe-area-inset-top)) clamp(18px,3vw,36px) 50px;background:linear-gradient(to bottom,rgba(5,8,14,.6),rgba(5,8,14,0));z-index:2;font-family:var(--display);font-weight:600}
+.sstop .sw1{font-size:clamp(20px,3vmin,32px)}
+.sstop .ssclk{font-size:clamp(34px,6vmin,64px);line-height:1;letter-spacing:-.03em}
+.sstop .ssclk small{font-size:.4em;margin-left:4px;opacity:.8}
+.sshint{position:absolute;right:clamp(16px,3vw,32px);bottom:max(14px,env(safe-area-inset-bottom));z-index:2;font-size:15px;opacity:.65;display:flex;gap:6px;align-items:center}
+.sshint svg{width:18px;height:18px}
+.ssthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.ssthumb{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.ssthumb img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.ssthumb .row{padding:8px;gap:6px;flex-wrap:nowrap}
+.ssthumb input{flex:1;min-width:0}
 /* I'm worried page */
 .wy{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);align-items:center;min-height:100%}
 .wyph{aspect-ratio:1;width:100%;max-height:68vh;border-radius:calc(var(--radius)*1.6);overflow:hidden;background:color-mix(in srgb,#2C7F86 12%,var(--card));box-shadow:var(--shadow);display:grid;place-items:center;justify-self:center}
@@ -610,6 +630,7 @@ function defaults(){
     tapToHear:true,readMorning:true,lastMorning:'',
     night:{on:true,start:'20:00',end:'06:00',note:''},
     where:[],whereHome:'',
+    slides:{on:true,wait:5,secs:12,order:'mix',people:true,photos:[]},
     worry:{lines:'You are safe.\nEverything is okay.',msgs:[],photo:'',music:[],musicAfter:true,callId:'',onNight:true,log:[]},
     chime:true
   };
@@ -628,6 +649,7 @@ function load(){
     S.voice=Object.assign(defaults().voice,o.voice||{});
     S.night=Object.assign(defaults().night,o.night||{});
     S.worry=Object.assign(defaults().worry,o.worry||{});
+    S.slides=Object.assign(defaults().slides,o.slides||{});
   }catch(e){S=d}
   migrate();
 }
@@ -832,6 +854,55 @@ function vWhere(){
 }
 
 
+/* ---------- Photo slideshow when idle ---------- */
+let lastTouch=Date.now(), ssOn=false, ssTimer=null, ssList=[], ssI=0, ssLayer=0;
+['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ lastTouch=Date.now(); },{capture:true,passive:true}));
+function slidePeople(){ return S.contacts.filter(c=>c.photo&&c.showPerson!==false); }
+function slideList(){
+  const own=(S.slides.photos||[]).map(p=>({key:'pic_'+p.id,caption:p.caption||''}));
+  const ppl=S.slides.people?slidePeople().map(c=>({src:c.photo,caption:c.name+(c.relation?', your '+(/^[A-Z]{2,}\b/.test(c.relation)?c.relation:c.relation.toLowerCase()):'')})):[];
+  return own.concat(ppl);
+}
+function slideCanStart(){
+  return S.slides.on && !ssOn && !arranging && view!=='worried' && $('#settings').classList.contains('hidden')
+    && !document.querySelector('#modalRoot .overlay') && !inNightHours() && !remQueue.length
+    && Date.now()-lastTouch > S.slides.wait*60e3 && slideList().length>0;
+}
+function slideCheck(){ if(slideCanStart()) slideStart(false); }
+async function slideSrc(x){ if(x.src) return x.src; try{ return await idbGet(x.key)||''; }catch(e){ return ''; } }
+function slideStart(){
+  ssList=slideList(); if(!ssList.length) return;
+  if(S.slides.order==='mix'){ for(let i=ssList.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ssList[i],ssList[j]]=[ssList[j],ssList[i]]; } }
+  ssOn=true; ssI=0; ssLayer=0; hush();
+  const root=document.createElement('div'); root.id='slideRoot'; root.className='ss'; root.dataset.act='slidestop';
+  root.style.setProperty('--secs',(S.slides.secs+2)+'s');
+  root.innerHTML=`<div class="ssl"><div class="ssbg"></div><img class="ssimg" alt=""><div class="sscap"></div></div><div class="ssl"><div class="ssbg"></div><img class="ssimg" alt=""><div class="sscap"></div></div>
+   <div class="sstop"><div class="sw1 js-whenplain">${whenText()}</div><div class="ssclk js-clockh">${clockHTML()}</div></div>
+   <div class="sshint">${svg('home','')}Tap anywhere to go back</div>`;
+  document.body.appendChild(root);
+  slideNext();
+}
+async function slideNext(){
+  if(!ssOn) return;
+  const root=$('#slideRoot'); if(!root) return;
+  let src='', x=null, tries=0;
+  while(!src&&tries<ssList.length){ x=ssList[ssI%ssList.length]; ssI++; tries++; src=await slideSrc(x); }
+  if(!ssOn||!src){ if(!src) slideStop(false); return; }
+  const L=root.querySelectorAll('.ssl'); ssLayer=1-ssLayer; const cur=L[ssLayer], old=L[1-ssLayer];
+  cur.querySelector('.ssbg').style.backgroundImage=`url("${src}")`;
+  const img=cur.querySelector('.ssimg'); img.src=src;
+  const cap=cur.querySelector('.sscap'); cap.textContent=x.caption||''; cap.style.display=x.caption?'':'none';
+  const show=()=>{ if(!ssOn) return; cur.classList.remove('on'); void cur.offsetWidth; cur.classList.add('on'); old.classList.remove('on'); };
+  if(img.decode) img.decode().then(show,show); else show();
+  const w=$('.js-whenplain',root); if(w) w.textContent=whenText();
+  clearTimeout(ssTimer); ssTimer=setTimeout(slideNext,S.slides.secs*1000);
+}
+function slideStop(home){
+  if(!ssOn) return; ssOn=false; clearTimeout(ssTimer); lastTouch=Date.now();
+  const r=$('#slideRoot'); if(r) r.remove();
+  if(home){ if(view!=='home') go('home'); else render(); }
+}
+
 /* ---------- I'm worried ---------- */
 const SILENT_WAV='data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YcgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 let wyAudio=null, wyUnlocked=false, wyUrl='', wySeq=0, wyTimer=null, wyMode='', wyMI=0, wyMCount=0;
@@ -870,6 +941,7 @@ function wyPlayBlob(blob,onend){
 }
 const wyOnce=f=>{ let done=false; return ()=>{ if(!done){ done=true; f(); } }; };
 function worryOpen(){
+  slideStop(false);
   S.worry.log.push({t:Date.now()}); if(S.worry.log.length>300) S.worry.log=S.worry.log.slice(-300); save();
   closeModal(); go('worried'); wyPlay();
 }
@@ -1209,6 +1281,7 @@ function queueReminder(r,late){
 }
 function nextReminder(){ if(!remQueue.length||view==='worried'||document.querySelector('#modalRoot .overlay')) return; const q=remQueue.shift(); showReminder(q.r,q.late); }
 function showReminder(r,late=0){
+  slideStop(false);
   const ic=REM_TYPES[r.type]||'bell', col=REM_COLORS[r.type]||'#2F6FA8';
   const missed=late>3;
   chime();
@@ -1245,7 +1318,7 @@ function pinKey(k){
 let sec='start';
 const SECTIONS=[
   ['start','compass','Start here'],['person','user','The person'],['home','layout','Home screen'],['look','palette','Look and sound'],
-  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['where','people','Where is everyone'],['worried','heart',"I'm worried button"],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
+  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['where','people','Where is everyone'],['worried','heart',"I'm worried button"],['slides','camera','Photo slideshow'],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
   ['medical','pill','Medical'],['contacts','phone','Contacts'],['log','chart','Wellbeing log'],['share','share','Share and backup'],['info','info','Help and information'],['security','lock','PIN and security']
 ];
 function openSettings(){ $('#settings').classList.remove('hidden'); hush(); renderSettings(); }
@@ -1361,6 +1434,19 @@ where(){
   <button class="btn primary" data-act="edit" data-k="where">+ Add someone</button>
   <div class="list" style="margin-top:12px">${(S.where||[]).map(e=>`<div class="item"><div class="sw" style="--c:#4E6E3A">${wherePhoto(e)?`<img src="${wherePhoto(e)}" alt="">`:svg(e.kind==='visit'?'door':'people','')}</div><div class="grow"><div class="t1">${esc(e.who)}: ${esc(e.text||'')} ${e.active===false?'<span style="color:var(--muted)">(off)</span>':''}</div><div class="t2">${e.kind==='visit'?'Visit':'Away'} · ${wl(e)} · ${fmtTime(e.from)}${e.to?' to '+fmtTime(e.to):''}${whereOn(e,ds)?' · today':''}</div></div><button class="btn small" data-act="edit" data-k="where" data-id="${e.id}">Edit</button></div>`).join('')||'<p>No one added yet.</p>'}</div>
   <div class="card" style="margin-top:14px"><label class="f">When no one is out, show (optional)<input type="text" data-bind="whereHome" value="${esc(S.whereHome||'')}" placeholder="For example: Sal is home with you."></label></div>`;
+},
+slides(){
+  const D=S.slides, ppl=slidePeople().length;
+  return `<h1>Photo slideshow</h1><p class="intro">When nobody has touched the screen for a while, family photos fade in with a caption, the time and the day. One tap anywhere goes back to the home screen. It does not run at night, during a reminder or while settings are open.</p>
+  <div class="card">${check('Show the slideshow when the screen is not being used','slides.on')}
+   <div class="t1" style="font-weight:700;margin:14px 0 8px">Start after</div>${seg('sswait',D.wait,[[2,'2 min'],[5,'5 min'],[10,'10 min'],[20,'20 min']])}
+   <div class="t1" style="font-weight:700;margin:14px 0 8px">Each photo shows for</div>${seg('sssecs',D.secs,[[8,'8 sec'],[12,'12 sec'],[20,'20 sec'],[30,'30 sec']])}
+   <div class="t1" style="font-weight:700;margin:14px 0 8px">Order</div>${seg('ssorder',D.order,[['mix','Mixed up'],['in','In order']])}
+   <div style="margin-top:14px">${check(`Also show photos from Contacts with their name (${ppl} with a photo)`,'slides.people')}</div>
+   <div class="row" style="margin-top:14px"><button class="btn primary" data-act="sspreview">${svg('play')}Try it now</button></div></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:4px">Photos</div><p style="color:var(--muted);font-size:.92rem;margin:0 0 10px">Add as many as you like. A short caption helps, for example: "Sal's wedding, 2019" or "You and Peter at Caloundra". Captions are shown big at the bottom.</p>
+   <label class="btn primary" style="margin-bottom:12px">${svg('upload')}Add photos<input type="file" accept="image/*" multiple class="hidden" data-sspics="1"></label>
+   ${D.photos.length?`<div class="ssthumbs">${D.photos.map((p,i)=>`<div class="ssthumb"><img src="${p.thumb}" alt=""><div class="row"><input type="text" data-bind="slides.photos.${i}.caption" value="${esc(p.caption||'')}" placeholder="Caption"><button class="btn small danger" data-act="ssdel" data-id="${p.id}" aria-label="Remove photo">${svg('x')}</button></div></div>`).join('')}</div>`:'<p style="margin:0;color:var(--muted)">No photos yet.</p>'}</div>`;
 },
 worried(){
   const W=S.worry, now=Date.now(), wk=W.log.filter(x=>!x.better&&now-x.t<7*864e5);
@@ -1625,12 +1711,14 @@ function exportCSV(){
 async function backup(){
   const audio={}; for(const m of S.messages){ if(m.audio){ try{ const b=await idbGet('aud_'+m.id); if(b) audio[m.id]={type:b.type,data:await blobToB64(b)}; }catch(e){} } }
   const music={}; for(const t of (S.worry.music||[])){ try{ const b=await idbGet('mus_'+t.id); if(b) music[t.id]={type:b.type,data:await blobToB64(b)}; }catch(e){} }
-  download(`my-day-backup-${ymd(new Date())}.json`,JSON.stringify({app:'myday',v:1,state:S,audio,music}),'application/json');
+  const pics={}; for(const p of (S.slides.photos||[])){ try{ const d=await idbGet('pic_'+p.id); if(d) pics[p.id]=d; }catch(e){} }
+  download(`my-day-backup-${ymd(new Date())}.json`,JSON.stringify({app:'myday',v:1,state:S,audio,music,pics}),'application/json');
 }
 const blobToB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 async function restore(file){
   try{ const o=JSON.parse(await file.text()); if(o.app!=='myday') throw 0;
     for(const [id,a] of Object.entries(o.audio||{})){ const b=await (await fetch(a.data)).blob(); await idbPut('aud_'+id,b); }
+    for(const [id,d] of Object.entries(o.pics||{})){ await idbPut('pic_'+id,d); }
     for(const [id,a] of Object.entries(o.music||{})){ const b=await (await fetch(a.data)).blob(); await idbPut('mus_'+id,b); }
     localStorage.setItem(KEY,JSON.stringify(o.state)); load(); toast('Backup loaded'); renderSettings(); }
   catch(e){ toast('That file is not a My Day backup'); }
@@ -1799,6 +1887,12 @@ const ACT={
   addband(){ S.clothing.push({min:0,max:0,text:''}); save(); renderSettings(); },
   delband(el){ S.clothing.splice(+el.dataset.i,1); save(); renderSettings(); },
   editmsg(el){ openMsgEditor(el.dataset.id); },
+  sswait(el){ S.slides.wait=+el.dataset.v; save(); renderSettings(); },
+  sssecs(el){ S.slides.secs=+el.dataset.v; save(); renderSettings(); },
+  ssorder(el){ S.slides.order=el.dataset.v; save(); renderSettings(); },
+  ssdel(el){ const id=el.dataset.id; confirmBox('Remove this photo?',async()=>{ S.slides.photos=S.slides.photos.filter(p=>p.id!==id); await idbDel('pic_'+id); save(); renderSettings(); }); },
+  sspreview(){ if(!slideList().length){ toast('Add some photos first'); return; } closeSettings(); slideStart(true); },
+  slidestop(){ slideStop(true); },
   wynewmsg(){ openMsgEditor(null,{onHome:false,icon:'heart',color:'#2C7F86',label:'You are safe',_worry:true}); },
   async wytest(el){ try{ const b=await idbGet('mus_'+el.dataset.id); if(b) wyPlayBlob(b,null); else toast('That song could not be found. Try adding it again.'); }catch(e){ toast('Could not play that song'); } },
   wyteststop(){ wyStop(); },
@@ -1854,6 +1948,7 @@ document.addEventListener('change',async e=>{
   const el=e.target;
   if(el.dataset.bind){ let v=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?+el.value:el.value; setPath(el.dataset.bind,v); save(); if(el.type==='checkbox'||el.tagName==='SELECT') { if(el.closest('#settings')) renderSettings(); } return; }
   if(el.dataset.act==='secsel'){ sec=el.value; renderSettings(); return; }
+  if(el.dataset.sspics&&el.files&&el.files.length){ toast('Adding photos...'); let n=0; for(const file of el.files){ try{ const id=uid(); const full=await readImage(file,1600); const thumb=await readImage(file,260); await idbPut('pic_'+id,full); S.slides.photos.push({id,thumb,caption:''}); n++; }catch(e){} } save(); el.value=''; renderSettings(); toast(n?`${n} photo${n>1?'s':''} added. Add captions below.`:'Could not add those photos'); return; }
   if(el.dataset.wymsg){ const id=el.dataset.wymsg; S.worry.msgs=S.worry.msgs.filter(x=>x!==id); if(el.checked) S.worry.msgs.push(id); save(); return; }
   if(el.dataset.wymusic&&el.files&&el.files.length){ let n=0; for(const file of el.files){ const id=uid(); try{ await idbPut('mus_'+id,file); S.worry.music.push({id,name:file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ')}); n++; }catch(e){} } save(); el.value=''; renderSettings(); toast(n?`${n} song${n>1?'s':''} added`:'Could not save those songs. The device may be full.'); return; }
   if(el.dataset.ed==='repeat'){ edDraft.repeat=el.value; edVis(); }
@@ -1923,6 +2018,7 @@ syncMsgTiles();
 if(S.radius) document.documentElement.style.setProperty('--radius',S.radius);
 render();
 setInterval(checkReminders,15000); setTimeout(checkReminders,1500);
+setInterval(slideCheck,15000);
 setInterval(()=>{ if(view==='home') getWeather().then(fillWeather); },30*60e3);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ keepAwake(); checkReminders(); if(view==='home') render(); } });
 keepAwake();
