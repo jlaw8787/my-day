@@ -54,6 +54,38 @@ img{max-width:100%}
 .orient .who{flex:1;min-width:0}
 .orient .hello{font-family:var(--display);font-size:1.75rem;font-weight:600;line-height:1.15;letter-spacing:-.01em}
 .orient .date{font-size:1.2rem;color:var(--muted);margin-top:2px}
+.orient .when{font-size:1.4rem;margin-top:3px;line-height:1.2;color:var(--ink)}
+.orient .when b{font-family:var(--display);font-weight:600}
+.orient .when span{color:var(--muted)}
+/* Night screen */
+.night{position:fixed;inset:0;z-index:5;background:radial-gradient(ellipse at 50% 30%,#1B2436 0%,#0B1019 70%);color:#E9E1CC;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));gap:clamp(8px,1.6vh,18px)}
+.night .moon{width:clamp(90px,16vmin,170px);height:auto}
+.night .nclock{font-family:var(--display);font-weight:600;font-size:clamp(64px,17vmin,190px);line-height:1;letter-spacing:-.04em;color:#F3EBD6}
+.night .nclock small{font-size:.38em;margin-left:6px;color:#B9B09A;letter-spacing:0}
+.night .nwhen{font-family:var(--display);font-weight:600;font-size:clamp(26px,5vmin,54px);color:#E9E1CC}
+.night .nmsg{font-size:clamp(22px,4vmin,42px);color:#C9C0AA;max-width:22ch}
+.night .nnote{font-size:clamp(18px,3vmin,30px);color:#A8A08C;max-width:30ch;margin-top:4px}
+.night .nbtn{margin-top:clamp(14px,3vh,34px);background:transparent;color:#C9C0AA;border:2px solid #3A4357;border-radius:999px;padding:14px 26px;font-size:1.15rem;font-family:var(--display);font-weight:600;display:inline-flex;align-items:center;gap:10px}
+.night .nbtn svg{width:22px;height:22px}
+.night ~ .carer-btn,.night .carer-btn{color:#6F7585}
+/* My Tablets */
+.tile.ok .done-hero{color:#2F7D55}body.tiles-bold .tile.ok .done-hero{color:#fff}body.theme-dark .tile.ok .done-hero{color:#7CC39A}
+.medans{display:flex;align-items:center;gap:18px;padding:22px;border-radius:var(--radius);background:color-mix(in srgb,var(--c) 10%,var(--card));border:1px solid color-mix(in srgb,var(--c) 25%,var(--line));margin-bottom:16px}
+.medans .bigic{width:76px;height:76px;flex:0 0 auto;border-radius:30%;display:grid;place-items:center;background:var(--c);color:#fff}
+.medans .bigic svg{width:44px;height:44px}
+.medans .a1{font-family:var(--display);font-weight:600;font-size:clamp(26px,3.4vw,40px);line-height:1.1;color:var(--ink)}
+.medans .a2{font-size:1.2rem;color:var(--muted);margin-top:4px}
+.medrow{display:flex;align-items:center;gap:16px;padding:16px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:12px}
+.medrow .ph{width:84px;height:84px;flex:0 0 auto;border-radius:20px;object-fit:cover;background:color-mix(in srgb,#B4506F 12%,var(--card));color:#B4506F;display:grid;place-items:center}
+.medrow .ph svg{width:44px;height:44px}
+.medrow .mt{font-family:var(--display);font-weight:600;font-size:1.5rem;line-height:1.15}
+.medrow .mm{color:var(--muted);font-size:1.05rem;margin-top:2px}
+.medrow .st{margin-top:8px;font-weight:700;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+.medrow .st svg{width:22px;height:22px}
+.medrow .st.ok{color:var(--ok,#2F7D55)}.medrow .st.due{color:#B4506F}.medrow .st.later{color:var(--muted);font-weight:400}
+.medrow .acts{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.undo{background:none;border:none;color:var(--muted);text-decoration:underline;font-size:.95rem;padding:6px}
+.remphoto{width:clamp(110px,22vmin,180px);height:clamp(110px,22vmin,180px);object-fit:cover;border-radius:26px;margin:0 auto 6px;display:block}
 .orient .clock{font-family:var(--display);font-size:2.9rem;font-weight:600;letter-spacing:-.03em;white-space:nowrap;line-height:1}
 .orient .clock small{font-size:.5em;font-weight:500;color:var(--muted);margin-left:4px;letter-spacing:0}
 .orient .wx{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:999px;padding:6px 18px 6px 8px;font-family:var(--display);font-size:1.35rem;font-weight:600;white-space:nowrap;color:var(--ink)}
@@ -386,6 +418,10 @@ function clockNow(){ const d=new Date(); let h=d.getHours()%12||12; return `${h}
 function ordinal(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
 function longDate(d){return `${DAYNAMES[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`}
 function partOfDay(){const h=new Date().getHours();return h<12?'morning':h<17?'afternoon':'evening'}
+/* Plain words for the time of day, used to help with orientation */
+function dayPhase(d=new Date()){const h=d.getHours();return h<5?'night':h<12?'morning':h<17?'afternoon':h<20?'evening':'night'}
+function whenText(d=new Date()){return `It's ${DAYNAMES[d.getDay()]} ${dayPhase(d)}`}
+function whenHTML(d=new Date()){return `<b>${whenText(d)}</b><span>, ${d.getDate()} ${MONTHS[d.getMonth()]}</span>`}
 function dayLabel(ds){const t=ymd(new Date());if(ds===t)return 'Today';if(ds===ymd(addDays(new Date(),1)))return 'Tomorrow';return longDate(parseYmd(ds))}
 
 const PALETTE = ['#2F6FA8','#2C7F86','#3F7D5C','#7A4E9C','#B4506F','#C0623B','#B3261E','#4B5868','#9A7316','#24375A'];
@@ -497,6 +533,7 @@ const TILE_TYPES = {
   about:{label:'About Me',icon:'user',color:'#4B5868'},
   people:{label:'My People',icon:'phone',color:'#3F7D5C'},
   feel:{label:'How I Feel',icon:'smile',color:'#9A7316'},
+  meds:{label:'My Tablets',icon:'pill',color:'#B4506F'},
   clock:{label:'Clock',icon:'clock',color:'#24375A'}
 };
 const REM_TYPES = {medication:'pill',meal:'meal',appointment:'stethoscope',activity:'walk',household:'home',drink:'drop',sleep:'bed',other:'bell'};
@@ -536,6 +573,7 @@ function defaults(){
     logs:[],
     voice:{name:'',rate:0.9},
     tapToHear:true,readMorning:true,lastMorning:'',
+    night:{on:true,start:'20:00',end:'06:00',note:''},
     chime:true
   };
 }
@@ -551,6 +589,7 @@ function load(){
     S.medical=Object.assign(defaults().medical,o.medical||{});
     S.person=Object.assign(defaults().person,o.person||{});
     S.voice=Object.assign(defaults().voice,o.voice||{});
+    S.night=Object.assign(defaults().night,o.night||{});
   }catch(e){S=d}
   migrate();
 }
@@ -559,6 +598,7 @@ function migrate(){
   const ic=v=>EMOJI_TO_IC[v]||v;
   (S.tiles||[]).forEach(t=>{ t.icon=ic(t.icon); t.color=col(t.color); if(TILE_TYPES[t.type]&&t.icon&&!IC[t.icon]&&!String(t.icon).startsWith('data:')) t.icon=TILE_TYPES[t.type].icon; });
   (S.messages||[]).forEach(m=>{ m.icon=ic(m.icon); m.color=col(m.color); });
+  if(S.tiles&&!S.tiles.some(t=>t.type==='meds')){ const hasMeds=(S.reminders||[]).some(r=>r.type==='medication'); S.tiles.push({id:'meds',type:'meds',label:'My Tablets',icon:'pill',image:'',color:'#B4506F',size:'n',show:hasMeds,live:true}); }
   (S.events||[]).forEach(e=>{ e.icon=ic(e.icon); });
 }
 function applyLook(){ document.body.className='theme-'+S.theme+(S.tileStyle==='bold'?' tiles-bold':''); }
@@ -695,14 +735,62 @@ function wxToday(w){ return w&&w.days&&w.days[0]?w.days[0]:null; }
 /* ---------- router ---------- */
 let view='home', arranging=false;
 function go(v){ view=v; hush(); render(); }
+/* ---------- night screen ---------- */
+let nightPeekUntil=0;
+function inNightHours(){ const n=S.night; if(!n||!n.on||!n.start||!n.end) return false; const hm=nowHM(); return n.start<n.end ? (hm>=n.start&&hm<n.end) : (hm>=n.start||hm<n.end); }
+function nightWanted(){ return inNightHours() && Date.now()>nightPeekUntil; }
+function nightSay(){ const n=S.night; return `It's night time. It is ${clockNow()}. Time for bed.${n.note?' '+n.note:''}`; }
+function vNight(){
+  const n=S.night;
+  return `<div class="night" data-say="${esc(nightSay())}">
+    <svg class="moon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="50" cy="12" r="1.6" fill="#E9E1CC" opacity=".7"/><circle cx="12" cy="20" r="1.2" fill="#E9E1CC" opacity=".5"/><circle cx="56" cy="34" r="1" fill="#E9E1CC" opacity=".5"/><path d="M38 8a24 24 0 1 0 18 38A20 20 0 0 1 38 8z" fill="#E8D9A8" stroke="#C9B46F" stroke-width="2"/></svg>
+    <div class="nclock js-clockh" data-say="The time is ${clockNow()}">${clockHTML()}</div>
+    <div class="nwhen js-whenplain" data-say="${whenText()}">${whenText()}</div>
+    <div class="nmsg" data-say="It's night time. Time for bed.">It's night time.<br>Time for bed.</div>
+    ${n.note?`<div class="nnote" data-say="${esc(n.note)}">${esc(n.note)}</div>`:''}
+    <button class="nbtn" data-act="nightpeek">${svg('sun')}Show my day</button>
+    <button class="carer-btn" data-act="carer" aria-label="Carer settings">${svg('lock')}Carer</button>
+  </div>`;
+}
+
 function render(){
   applyLook();
   document.documentElement.style.setProperty('--scale',S.scale);
   const app=$('#app');
-  const views={home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
+  const views={meds:vMeds,home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
+  if(view==='home'&&!arranging&&nightWanted()){ app.innerHTML=vNight(); return; }
   app.innerHTML=(views[view]||vHome)();
   if(view==='home') requestAnimationFrame(fitGrid);
   if(view==='home'||view==='weather'||view==='today') fillWeather();
+}
+
+/* ---------- My Tablets ---------- */
+function hmOfTs(ts){ const d=new Date(ts); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function medsToday(){
+  const ds=ymd(new Date());
+  return S.reminders.filter(r=>r.type==='medication'&&r.time&&remOccursOn(r,ds)).sort((a,b)=>a.time.localeCompare(b.time))
+    .map(r=>({r,doneAt:(S.done[ds]&&S.done[ds][r.id])||0}));
+}
+function medsAnswer(){
+  const m=medsToday(), hm=nowHM();
+  if(!m.length) return {state:'none',a1:'No tablets set up',a2:'A carer can add tablet reminders in settings.',say:'There are no tablets set up for today.'};
+  const due=m.filter(x=>!x.doneAt&&x.r.time<=hm), taken=m.filter(x=>x.doneAt), next=m.find(x=>!x.doneAt&&x.r.time>hm);
+  if(due.length){ const d=due[0]; return {state:'due',a1:'Not yet',a2:`${d.r.title} were due at ${fmtTime(d.r.time)}`,say:`Not yet. Your ${d.r.title.toLowerCase()} were due at ${fmtTime(d.r.time)}. Take them now, then tap I have taken them.`}; }
+  if(taken.length){ const l=taken[taken.length-1]; const at=fmtTime(hmOfTs(l.doneAt)); return {state:'taken',a1:`Yes, taken at ${at}`,a2:l.r.title+(next?`. Next: ${fmtTime(next.r.time)}`:'. All done for today'),say:`Yes. You took your ${l.r.title.toLowerCase()} at ${at}.${next?` Your next tablets are at ${fmtTime(next.r.time)}.`:' That is all your tablets for today.'}`}; }
+  return {state:'later',a1:`Next at ${fmtTime(next.r.time)}`,a2:next.r.title,say:`You do not need tablets yet. Your ${next.r.title.toLowerCase()} are at ${fmtTime(next.r.time)}.`};
+}
+function vMeds(){
+  const A=medsAnswer(), m=medsToday(), hm=nowHM();
+  const col={taken:'#2F7D55',due:'#B4506F',later:'#2F6FA8',none:'#5B6472'}[A.state];
+  const ic={taken:'check',due:'pill',later:'clock',none:'pill'}[A.state];
+  return `<div class="screen">${topbar('My Tablets')}<div class="scroll">
+   <div class="medans" style="--c:${col}" data-say="${esc(A.say)}"><div class="bigic">${svg(ic,'')}</div><div><div class="a1">${esc(A.a1)}</div><div class="a2">${esc(A.a2)}</div></div></div>
+   ${m.map(x=>{ const r=x.r; const st=x.doneAt?`<div class="st ok">${svg('check','')}Taken at ${fmtTime(hmOfTs(x.doneAt))}</div>`:r.time<=hm?`<div class="st due">${svg('bell','')}Not taken yet. Due ${fmtTime(r.time)}</div>`:`<div class="st later">${svg('clock','')}Later today at ${fmtTime(r.time)}</div>`;
+     const say=`${r.title}. ${r.message||''} ${x.doneAt?'Taken at '+fmtTime(hmOfTs(x.doneAt)):r.time<=hm?'Not taken yet':'Later today at '+fmtTime(r.time)}`;
+     return `<div class="medrow" data-say="${esc(say)}">${r.photo?`<img class="ph" src="${r.photo}" alt="">`:`<div class="ph">${svg('pill','')}</div>`}
+      <div class="grow" style="flex:1;min-width:0"><div class="mt">${esc(r.title)}</div>${r.message?`<div class="mm">${esc(r.message)}</div>`:''}${st}</div>
+      <div class="acts">${x.doneAt?`<button class="undo" data-act="medundo" data-id="${r.id}">Undo</button>`:r.time<=hm?`<button class="bigbtn primary" data-act="medtaken" data-id="${r.id}">${svg('check','')}I have taken them</button>`:''}</div></div>`; }).join('')}
+  </div></div>`;
 }
 
 /* ---------- home ---------- */
@@ -729,6 +817,7 @@ function liveData(t){
     case 'people':{ const c=S.contacts.filter(x=>x.showPerson!==false).slice(0,4); return c.length?{avs:c,sub:'Tap to call'}:null; }
     case 'about': return S.person.name?{sub:S.person.name}:null;
     case 'feel': return {sub:'Tap to say how you are'};
+    case 'meds':{ const A=medsAnswer(); if(A.state==='none') return {sub:A.a1,say:A.say}; if(A.state==='taken') return {done:A.a1.replace('Yes, taken','Taken'),sub:A.a2,say:A.say,ok:true}; return {hero:A.state==='due'?'Not yet':fmtTime(medsToday().find(x=>!x.doneAt&&x.r.time>nowHM()).r.time),sub:A.state==='due'?A.a2:'Next tablets',say:A.say}; }
     default: return null;
   }
 }
@@ -739,9 +828,10 @@ function tileHTML(t,opts={}){
   const photo=t.image||(t.type==='about'&&S.person.photo);
   const chip=`<span class="chip">${photo?`<img src="${photo}" alt="">`:icon(t.icon)}</span>`;
   const hasHero=L&&(L.hero||L.list||L.done);
-  const cls=['tile',L&&L.wx?'wx':'',t.size==='w2'?'w2':t.size==='big'?'big':'',hasHero?'':'plain',photo&&!hasHero?'photo':''].join(' ');
+  const cls=['tile',L&&L.wx?'wx':'',L&&L.ok?'ok':'',t.size==='w2'?'w2':t.size==='big'?'big':'',hasHero?'':'plain',photo&&!hasHero?'photo':''].join(' ');
   let say=t.label; if(L){ if(L.hero) say+='. '+L.hero; if(L.sub&&!L.done) say+='. '+L.sub; if(L.wear) say+='. '+(L.sayWear||L.wear)+(L.rain?' '+L.rain:''); if(L.list) say+='. '+L.list.map(i=>fmtTime(i.time)+', '+i.title).join('. '); if(L.done) say+='. '+L.done+'. '+L.sub; }
   if(L&&L.clock) say='The time is '+clockNow()+'. '+longDate(new Date());
+  if(L&&L.say) say=t.label+'. '+L.say;
   const play=isMsg?`<span class="pill">${svg('play')}Play</span>`:'';
   let body;
   if(hasHero){
@@ -776,14 +866,17 @@ function vHome(){
   ${showHead?`<div class="orient">
     ${h.photo&&p.photo?`<img class="photo" src="${p.photo}" alt="">`:''}
     <div class="who">${h.greeting?`<div class="hello" data-say="Good ${partOfDay()}${name?', '+esc(name):''}">Good ${partOfDay()}${name?', '+esc(name):''}</div>`:''}
-      <div class="date js-date" data-say="Today is ${longDate(new Date())}">${longDate(new Date())}</div></div>
+      <div class="when js-when" data-say="${whenText()}. Today is ${longDate(new Date())}">${whenHTML()}</div></div>
     ${h.weather?`<button class="wx js-wxchip hidden" data-act="go" data-v="weather" data-say="Weather"></button>`:''}
     ${h.clock?`<div class="clock js-clockh" data-say="The time is ${clockNow()}">${clockHTML()}</div>`:''}
   </div>`:''}
   <div id="grid">${tiles.length?tiles.map(t=>tileHTML(t)).join(''):`<div class="card" style="grid-column:1/-1">No tiles are switched on. A carer can turn them on in settings.</div>`}</div>
   <button class="carer-btn" data-act="carer" aria-label="Carer settings">${svg('lock')}Carer</button>`;
 }
-function fitGrid(){
+/* Shrink big tile words (times, Tomorrow, temperatures) until they fit their tile */
+function fitHeroes(){ $$('#grid .hero').forEach(h=>{ h.style.fontSize=''; let fs=parseFloat(getComputedStyle(h).fontSize), n=0; while(h.scrollWidth>h.clientWidth+1&&fs>16&&n++<40){ fs*=0.93; h.style.fontSize=fs+'px'; } }); }
+function fitGrid(){ layoutGrid(); fitHeroes(); }
+function layoutGrid(){
   const g=$('#grid'); if(!g) return;
   const tiles=$$('.tile',g); const n=tiles.length; if(!n) return;
   tiles.forEach(t=>t.style.gridColumn='');
@@ -952,7 +1045,9 @@ function checkReminders(){
   due.sort((a,b)=>a.r.time.localeCompare(b.r.time)).forEach(x=>queueReminder(x.r,x.late));
   $$('.js-clock').forEach(e=>e.textContent=clockNow()); $$('.js-clockh').forEach(e=>e.innerHTML=clockHTML());
   $$('.js-date').forEach(e=>e.textContent=longDate(new Date()));
-  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar'].includes(t.type)){ el.outerHTML=tileHTML(t,{edit:arranging}); ch=true; } }); if(ch) fitGrid(); } }
+  $$('.js-when').forEach(e=>{ e.innerHTML=whenHTML(); e.dataset.say=whenText()+'. Today is '+longDate(new Date()); });
+  if(view==='home'&&!arranging){ const want=nightWanted(), showing=!!document.querySelector('#app .night'); if(want!==showing) render(); }
+  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar','meds'].includes(t.type)){ el.outerHTML=tileHTML(t,{edit:arranging}); ch=true; } }); if(ch) fitGrid(); } }
 }
 let lastLiveHM='', feelTimer;
 function queueReminder(r,late){
@@ -964,7 +1059,7 @@ function showReminder(r,late=0){
   const ic=REM_TYPES[r.type]||'bell', col=REM_COLORS[r.type]||'#2F6FA8';
   const missed=late>3;
   chime();
-  modal(`<div class="alert" data-rem="${r.id}"><div class="bigic" style="--c:${col}">${svg(ic,'')}</div>${missed?`<div class="msg" style="color:var(--muted);font-weight:700">Missed earlier</div>`:''}<div class="ttl">${esc(r.title)}</div>${r.message?`<div class="msg">${esc(r.message)}</div>`:''}<div class="msg" style="color:var(--muted)">${missed?'Was due at ':''}${fmtTime(r.time)}</div>
+  modal(`<div class="alert" data-rem="${r.id}">${r.photo?`<img class="remphoto" src="${r.photo}" alt="">`:`<div class="bigic" style="--c:${col}">${svg(ic,'')}</div>`}${missed?`<div class="msg" style="color:var(--muted);font-weight:700">Missed earlier</div>`:''}<div class="ttl">${esc(r.title)}</div>${r.message?`<div class="msg">${esc(r.message)}</div>`:''}<div class="msg" style="color:var(--muted)">${missed?'Was due at ':''}${fmtTime(r.time)}</div>
    <div class="row"><button class="bigbtn primary" data-act="remdone" data-id="${r.id}">${svg('check','')}Done</button><button class="bigbtn" data-act="snooze" data-id="${r.id}">${svg('clock','')}In 10 minutes</button></div></div>`);
   if(r.speak!==false) setTimeout(()=>say(`${missed?'You may have missed this reminder.':'Reminder.'} ${r.title}. ${r.message||''}`),900);
   try{ if('Notification' in window&&Notification.permission==='granted'&&document.hidden) new Notification(r.title,{body:r.message||fmtTime(r.time)}); }catch(e){}
@@ -1059,7 +1154,11 @@ look(){
    ${check('Tap anything on screen to hear it read aloud','tapToHear')}<br>${check('Play a gentle chime with reminders','chime')}<br>${check('Offer to read the day out loud each morning','readMorning')}
    <div class="sgrid" style="margin-top:12px"><label class="f">Voice<select data-bind="voice.name"><option value="">Automatic (Australian if available)</option>${vs.map(v=>`<option ${v.name===S.voice.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
    <label class="f">Speaking speed<input type="range" min="0.6" max="1.2" step="0.05" data-bind="voice.rate" value="${S.voice.rate}"></label></div>
-   <button class="btn" style="margin-top:10px" data-act="testvoice">${svg('speaker')}Test the voice</button></div>`;
+   <button class="btn" style="margin-top:10px" data-act="testvoice">${svg('speaker')}Test the voice</button></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:4px">Night screen</div><p style="color:var(--muted);font-size:.92rem;margin:0 0 10px">During these hours the home screen becomes a dark, calm screen with the time and "It's night time. Time for bed." Reminders still pop up. A tap on Show my day brings the tiles back for 3 minutes.</p>
+   ${check('Use the night screen','night.on')}
+   <div class="sgrid" style="margin-top:12px"><label class="f">Night starts<input type="time" data-bind="night.start" value="${esc(S.night.start)}"></label><label class="f">Night ends<input type="time" data-bind="night.end" value="${esc(S.night.end)}"></label></div>
+   <label class="f" style="margin-top:12px">A comforting line to show and read out (optional)<input type="text" data-bind="night.note" value="${esc(S.night.note)}" placeholder="For example: Sal is asleep in the next room. You are safe at home."></label></div>`;
 },
 reminders(){
   return `<h1>Reminders</h1><p class="intro">Reminders pop up full screen with a chime and are read aloud. They can repeat daily, weekly, fortnightly, on chosen days, monthly or every few days.</p>
@@ -1176,10 +1275,10 @@ let teDraft={};
 /* ---------- generic record editor ---------- */
 const SCHEMA={
   reminder:{title:'Reminder',list:()=>S.reminders,fields:[
-    ['title','What to remind','text','For example: Morning tablets'],['type','Type','select',Object.keys(REM_TYPES).map(k=>[k,REM_TYPES[k]+' '+k[0].toUpperCase()+k.slice(1)])],
+    ['title','What to remind','text','For example: Morning tablets'],['type','Type','select',Object.keys(REM_TYPES).map(k=>[k,k[0].toUpperCase()+k.slice(1)])],
     ['time','Time','time'],['message','Extra words to show and read out','textarea','For example: Take the blue tablets from the Monday box with water'],
     ['repeat','Repeat','select',[['daily','Every day'],['weekdays','On chosen days'],['weekly','Every week'],['fortnightly','Every 2 weeks'],['monthly','Every month'],['everyN','Every few days'],['none','Just once']]],
-    ['days','Days','days'],['every','Every how many days','number'],['start','Starting from','date'],['until','Stop after (optional)','date'],['speak','Read it out loud','check'],['active','Reminder is on','check']],
+    ['days','Days','days'],['every','Every how many days','number'],['start','Starting from','date'],['until','Stop after (optional)','date'],['photo','Photo of the tablets (optional, shown on the reminder and My Tablets)','image'],['speak','Read it out loud','check'],['active','Reminder is on','check']],
     blank:()=>({title:'',type:'medication',time:'09:00',message:'',repeat:'daily',days:[1,2,3,4,5],every:2,start:ymd(new Date()),until:'',speak:true,active:true})},
   event:{title:'Appointment',list:()=>S.events,fields:[['title','What','text','For example: Doctor’s appointment'],['date','Date','date'],['time','Time','time'],['who','Who is going with them','text','Read out as “Sal will take you”'],['where','Where','text'],['notes','Notes','textarea'],['icon','Icon','emoji']],
     blank:()=>({title:'',date:ymd(new Date()),time:'10:00',who:'',where:'',notes:'',icon:'calendar',source:'app'})},
@@ -1209,7 +1308,7 @@ function edField([k,label,type,hint]){
 function edVis(){
   if(edKind!=='reminder') return; const r=edDraft.repeat;
   const show=(k,b)=>{const el=$(`[data-fk="${k}"]`); if(el) el.classList.toggle('hidden',!b)};
-  show('days',r==='weekdays'); show('every',r==='everyN'); show('until',r!=='none');
+  show('days',r==='weekdays'); show('every',r==='everyN'); show('until',r!=='none'); show('photo',edDraft.type==='medication');
 }
 function edCollect(){
   $$('[data-ed]').forEach(el=>{ const k=el.dataset.ed; edDraft[k]=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value; });
@@ -1404,6 +1503,7 @@ function loadSample(){
   S.events=[{id:uid(),title:'Doctor’s appointment',date:t,time:'10:30',who:'Sal',where:'Medical Centre',notes:'',icon:'stethoscope',source:'app'},{id:uid(),title:'Lawn bowls',date:tm,time:'14:00',who:'Peter',where:'Bowls Club',notes:'',icon:'star',source:'app'},{id:uid(),title:'Hairdresser',date:d3,time:'11:00',who:'Sal',where:'',notes:'',icon:'scissors',source:'app'}];
   S.reminders=[
     {id:uid(),title:'Morning tablets',type:'medication',time:'08:30',message:'Take the tablets from today’s box with a glass of water.',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
+    {id:uid(),title:'Evening tablets',type:'medication',time:'18:30',message:'Take the tablets from the evening box with dinner.',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
     {id:uid(),title:'Breakfast',type:'meal',time:'09:00',message:'',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
     {id:uid(),title:'Lunch',type:'meal',time:'12:30',message:'',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
     {id:uid(),title:'Afternoon walk',type:'activity',time:'15:00',message:'Take Rosie for a walk around the block.',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
@@ -1435,6 +1535,9 @@ const ACT={
   go(el){ go(el.dataset.v); },
   readscreen(){ if(view==='today') say(morningText()); else say($$('#app [data-say]').filter(e=>!e.matches('button.bigbtn')).map(e=>e.dataset.say||e.innerText).filter(Boolean).join('. ')); },
   done(el){ const ds=el.dataset.ds, id=el.dataset.id; S.done[ds]=S.done[ds]||{}; if(S.done[ds][id]) delete S.done[ds][id]; else { S.done[ds][id]=Date.now(); say('Well done'); } pruneDone(); save(); render(); },
+  nightpeek(){ nightPeekUntil=Date.now()+3*60e3; render(); say('Here is your day.'); },
+  medtaken(el){ const ds=ymd(new Date()); S.done[ds]=S.done[ds]||{}; S.done[ds][el.dataset.id]=Date.now(); save(); render(); const r=S.reminders.find(x=>x.id===el.dataset.id); say(`Well done. I have noted that you took your ${r?r.title.toLowerCase():'tablets'}.`); },
+  medundo(el){ const ds=ymd(new Date()); if(S.done[ds]) delete S.done[ds][el.dataset.id]; save(); render(); },
   remdone(el){ const ds=ymd(new Date()); S.done[ds]=S.done[ds]||{}; S.done[ds][el.dataset.id]=Date.now(); save(); closeModal(); say('Well done'); render(); },
   snooze(el){ snoozed[el.dataset.id]=Date.now()+10*60e3; closeModal(); say('I will remind you again in 10 minutes'); },
   feel(el){ const v=+el.dataset.v; S.logs.push({id:uid(),date:ymd(new Date()),mood:v,self:true,notes:'',behaviours:[]}); save();
@@ -1532,7 +1635,7 @@ document.addEventListener('click',e=>{
   // tap to hear (person screens only)
   if(!inSettings&&!arranging&&S.tapToHear&&!e.target.closest('#modalRoot .modal input,#modalRoot .modal textarea')){
     const s=e.target.closest('[data-say]');
-    const quiet=a&&['readscreen','done','feel','tile','remdone','snooze','replaymsg','morning','call000','carer','pin'].includes(a.dataset.act);
+    const quiet=a&&['readscreen','done','feel','tile','remdone','snooze','medtaken','nightpeek','replaymsg','morning','call000','carer','pin'].includes(a.dataset.act);
     if(s&&!quiet&&s.dataset.say) say(s.dataset.say);
     else if(a&&a.dataset.act==='tile'){ const t=S.tiles.find(x=>x.id===a.dataset.id); if(t&&t.type!=='msgref'&&!a.dataset.id.startsWith('m_')) say(a.dataset.say.split('. ')[0]); }
   }
@@ -1544,6 +1647,7 @@ document.addEventListener('change',async e=>{
   if(el.dataset.bind){ let v=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?+el.value:el.value; setPath(el.dataset.bind,v); save(); if(el.type==='checkbox'||el.tagName==='SELECT') { if(el.closest('#settings')) renderSettings(); } return; }
   if(el.dataset.act==='secsel'){ sec=el.value; renderSettings(); return; }
   if(el.dataset.ed==='repeat'){ edDraft.repeat=el.value; edVis(); }
+  if(el.dataset.ed==='type'){ edDraft.type=el.value; edVis(); }
   const f=el.files&&el.files[0]; if(!f) return;
   if(el.dataset.img){ setPath(el.dataset.img,await readImage(f)); save(); renderSettings(); }
   if(el.dataset.tileimg){ teDraft.image=await readImage(f); toast('Photo chosen. Tap Save.'); }
