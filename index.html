@@ -386,6 +386,32 @@ body.theme-contrast .dbadge.today{color:#000}
   #printArea,#printArea *{visibility:visible}
   #printArea{display:block;position:absolute;inset:0;padding:20px;color:#000;background:#fff;font-size:12pt}
 }
+/* I'm worried page */
+.wy{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(18px,3vw,40px);align-items:center;min-height:100%}
+.wyph{aspect-ratio:1;width:100%;max-height:68vh;border-radius:calc(var(--radius)*1.6);overflow:hidden;background:color-mix(in srgb,#2C7F86 12%,var(--card));box-shadow:var(--shadow);display:grid;place-items:center;justify-self:center}
+.wyph img{width:100%;height:100%;object-fit:cover}
+.wyph svg{width:46%;height:46%;color:#2C7F86}
+.wy1{font-family:var(--display);font-weight:600;font-size:clamp(40px,6vw,78px);line-height:1.05;letter-spacing:-.02em;color:var(--ink)}
+.wy2{font-family:var(--display);font-weight:500;font-size:clamp(24px,3.4vw,42px);line-height:1.2;color:var(--muted);margin-top:10px}
+.wyhere{display:flex;align-items:center;gap:12px;margin-top:22px;font-size:clamp(20px,2.4vw,28px);color:var(--ink)}
+.wyhere svg{width:34px;height:34px;flex:0 0 auto;color:#4E6E3A}
+.wystat{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 18px;border-radius:18px;background:color-mix(in srgb,#2C7F86 9%,var(--card));color:#1E5C61;font-size:1.2rem;font-weight:700}
+.wystat svg{width:28px;height:28px;flex:0 0 auto}
+.wystat.on svg{animation:wybeat 1.6s ease-in-out infinite}
+@keyframes wybeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+.wybtns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.wybtns .bigbtn{flex:1 1 200px}
+.wybtns .call{background:#3F7D5C;border-color:#3F7D5C;color:#fff}
+.wybtns .ok{background:#2C7F86;border-color:#2C7F86;color:#fff}
+.worry.dark{position:fixed;inset:0;z-index:5;padding:max(20px,env(safe-area-inset-top)) 24px max(20px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 30%,#1B2436 0%,#0B1019 70%);color:#E9E1CC}
+.worry.dark .wy1{color:#F3EBD6}.worry.dark .wy2,.worry.dark .wyhere{color:#C9C0AA}
+.worry.dark .wystat{background:#1E2A3C;color:#C9DCDD}
+.worry.dark .topbar h1{color:#F3EBD6}
+.worry.dark .wyph{background:#1E2A3C}
+body.theme-contrast .wystat{background:#000;color:#fff;border:2px solid #fff}
+@media(max-width:760px),(orientation:portrait) and (max-width:900px){.wy{grid-template-columns:1fr}.wyph{max-height:38vh;max-width:38vh}}
+.night .nbtn.wyn{border-color:#2C7F86;color:#BFE3E4}
+.mtrack{display:flex;align-items:center;gap:10px}
 </style>
 </head>
 <body class="theme-calm">
@@ -542,6 +568,7 @@ const TILE_TYPES = {
   feel:{label:'How I Feel',icon:'smile',color:'#9A7316'},
   meds:{label:'My Tablets',icon:'pill',color:'#B4506F'},
   where:{label:'Where is everyone?',icon:'people',color:'#4E6E3A'},
+  worried:{label:"I'm worried",icon:'heart',color:'#2C7F86'},
   clock:{label:'Clock',icon:'clock',color:'#24375A'}
 };
 const REM_TYPES = {medication:'pill',meal:'meal',appointment:'stethoscope',activity:'walk',household:'home',drink:'drop',sleep:'bed',other:'bell'};
@@ -583,6 +610,7 @@ function defaults(){
     tapToHear:true,readMorning:true,lastMorning:'',
     night:{on:true,start:'20:00',end:'06:00',note:''},
     where:[],whereHome:'',
+    worry:{lines:'You are safe.\nEverything is okay.',msgs:[],photo:'',music:[],musicAfter:true,callId:'',onNight:true,log:[]},
     chime:true
   };
 }
@@ -599,6 +627,7 @@ function load(){
     S.person=Object.assign(defaults().person,o.person||{});
     S.voice=Object.assign(defaults().voice,o.voice||{});
     S.night=Object.assign(defaults().night,o.night||{});
+    S.worry=Object.assign(defaults().worry,o.worry||{});
   }catch(e){S=d}
   migrate();
 }
@@ -609,6 +638,7 @@ function migrate(){
   (S.messages||[]).forEach(m=>{ m.icon=ic(m.icon); m.color=col(m.color); });
   if(S.tiles&&!S.tiles.some(t=>t.type==='where')) S.tiles.push({id:'where',type:'where',label:'Where is everyone?',icon:'people',image:'',color:'#4E6E3A',size:'n',show:(S.where||[]).length>0,live:true});
   if(!Array.isArray(S.where)) S.where=[];
+  if(S.tiles&&!S.tiles.some(t=>t.type==='worried')){ const ci=S.tiles.findIndex(t=>t.type==='clock'); const wt={id:'worried',type:'worried',label:"I'm worried",icon:'heart',image:'',color:'#2C7F86',size:'n',show:true,live:true}; if(ci>=0) S.tiles.splice(ci,0,wt); else S.tiles.push(wt); }
   if(S.tiles&&!S.tiles.some(t=>t.type==='meds')){ const hasMeds=(S.reminders||[]).some(r=>r.type==='medication'); S.tiles.push({id:'meds',type:'meds',label:'My Tablets',icon:'pill',image:'',color:'#B4506F',size:'n',show:hasMeds,live:true}); }
   (S.events||[]).forEach(e=>{ e.icon=ic(e.icon); });
 }
@@ -632,11 +662,12 @@ function pickVoice(){
   if(S.voice.name){ const v=voices.find(v=>v.name===S.voice.name); if(v) return v; }
   return voices.find(v=>/en-AU/i.test(v.lang)) || voices.find(v=>/^en/i.test(v.lang)) || null;
 }
-function say(text){
-  if(!text || !('speechSynthesis' in window)) return;
+function say(text,onend){
+  if(!text || !('speechSynthesis' in window)){ if(onend) onend(); return; }
   try{
     speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(String(text).replace(/\s+/g,' ').trim());
+    if(onend){ u.onend=onend; u.onerror=onend; }
     const v=pickVoice(); if(v){u.voice=v;u.lang=v.lang}else u.lang='en-AU';
     u.rate=S.voice.rate||0.9;
     speechSynthesis.speak(u);
@@ -650,6 +681,7 @@ function getAC(){ if(!AC){ const C=window.AudioContext||window.webkitAudioContex
 function unlockAudio(){
   const ac=getAC();
   if(ac){ try{ if(ac.state!=='running') ac.resume(); const b=ac.createBuffer(1,1,22050), s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0); }catch(e){} }
+  if(!wyUnlocked){ wyUnlocked=true; try{ const a=wyEl(); a.src=SILENT_WAV; const p=a.play(); if(p&&p.then) p.then(()=>{ if(a.src===SILENT_WAV) a.pause(); }).catch(()=>{ wyUnlocked=false; }); }catch(e){ wyUnlocked=false; } }
   if(!speechUnlocked && 'speechSynthesis' in window){ speechUnlocked=true; try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){} }
   keepAwake();
 }
@@ -745,7 +777,7 @@ function wxToday(w){ return w&&w.days&&w.days[0]?w.days[0]:null; }
 
 /* ---------- router ---------- */
 let view='home', arranging=false;
-function go(v){ view=v; hush(); render(); }
+function go(v){ const was=view; if(was==='worried'&&v!=='worried'){ wyStop(); setTimeout(nextReminder,1500); } view=v; hush(); render(); }
 /* ---------- night screen ---------- */
 let nightPeekUntil=0;
 function inNightHours(){ const n=S.night; if(!n||!n.on||!n.start||!n.end) return false; const hm=nowHM(); return n.start<n.end ? (hm>=n.start&&hm<n.end) : (hm>=n.start||hm<n.end); }
@@ -759,7 +791,7 @@ function vNight(){
     <div class="nwhen js-whenplain" data-say="${whenText()}">${whenText()}</div>
     <div class="nmsg" data-say="It's night time. Time for bed.">It's night time.<br>Time for bed.</div>
     ${n.note?`<div class="nnote" data-say="${esc(n.note)}">${esc(n.note)}</div>`:''}
-    <button class="nbtn" data-act="nightpeek">${svg('sun')}Show my day</button>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center"><button class="nbtn" data-act="nightpeek">${svg('sun')}Show my day</button>${worryOn()&&S.worry.onNight?`<button class="nbtn wyn" data-act="worrynow">${svg('heart')}I'm worried</button>`:''}</div>
     <button class="carer-btn" data-act="carer" aria-label="Carer settings">${svg('lock')}Carer</button>
   </div>`;
 }
@@ -768,7 +800,7 @@ function render(){
   applyLook();
   document.documentElement.style.setProperty('--scale',S.scale);
   const app=$('#app');
-  const views={where:vWhere,meds:vMeds,home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
+  const views={worried:vWorried,where:vWhere,meds:vMeds,home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
   if(view==='home'&&!arranging&&nightWanted()){ app.innerHTML=vNight(); return; }
   app.innerHTML=(views[view]||vHome)();
   if(view==='home') requestAnimationFrame(fitGrid);
@@ -798,6 +830,89 @@ function vWhere(){
    ${!w.out.length&&!w.visits.length?`<div class="wcard" data-say="${esc(S.whereHome||'Nobody is out right now.')}"><div class="av" style="background:#4E6E3A">${svg('home','')}</div><div><div class="w1">${esc(S.whereHome||'Nobody is out right now.')}</div></div></div>`:''}
   </div></div>`;
 }
+
+
+/* ---------- I'm worried ---------- */
+const SILENT_WAV='data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YcgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+let wyAudio=null, wyUnlocked=false, wyUrl='', wySeq=0, wyTimer=null, wyMode='', wyMI=0, wyMCount=0;
+function wyEl(){ if(!wyAudio){ wyAudio=new Audio(); wyAudio.preload='auto'; } return wyAudio; }
+function worryOn(){ const t=S.tiles&&S.tiles.find(x=>x.type==='worried'); return !!t&&t.show!==false; }
+function worryLines(){ return String(S.worry.lines||'').split('\n').map(x=>x.trim()).filter(Boolean); }
+function worryCall(){ const c=S.worry.callId&&S.contacts.find(x=>x.id===S.worry.callId); return c&&c.phone?c:null; }
+function worryHere(){ const w=whereNow(); const x=w.out[0]||w.visits[0]; if(x) return x.line+(x.sub?'. '+x.sub:''); return S.whereHome||''; }
+function worryPhoto(){ if(S.worry.photo) return S.worry.photo; const m=S.messages.find(m=>S.worry.msgs.includes(m.id)&&m.image); if(m) return m.image; const c=worryCall(); return c&&c.photo||''; }
+function vWorried(){
+  const L=worryLines(), ph=worryPhoto(), here=worryHere(), c=worryCall(), hasMusic=S.worry.music.length>0;
+  const dark=inNightHours();
+  return `<div class="screen worry ${dark?'dark':''}">${topbar("I'm worried",false)}<div class="scroll"><div class="wy">
+   <div class="wyph">${ph?`<img src="${ph}" alt="">`:svg('heart','')}</div>
+   <div>
+    ${L[0]?`<div class="wy1" data-say="${esc(L[0])}">${esc(L[0])}</div>`:''}
+    ${L.slice(1).map(l=>`<div class="wy2" data-say="${esc(l)}">${esc(l)}</div>`).join('')}
+    ${here?`<div class="wyhere" data-say="${esc(here)}">${svg('people','')}<span>${esc(here)}</span></div>`:''}
+    <div class="wystat js-wystat">${svg('heart','')}<span>Getting ready</span></div>
+    <div class="wybtns">
+     <button class="bigbtn" data-act="wyagain">${svg('refresh','')}Hear it again</button>
+     ${hasMusic?`<button class="bigbtn js-wymbtn" data-act="wymusic">${svg('music','')}My music</button>`:''}
+     ${c?`<a class="bigbtn call" href="tel:${esc(c.phone.replace(/\s/g,''))}" data-say="Call ${esc(c.name)}">${svg('phone','')}Call ${esc(c.name.length<=14?c.name:c.name.split(' ')[0])}</a>`:''}
+     <button class="bigbtn ok" data-act="wybetter">${svg('smile','')}I feel better</button>
+    </div>
+   </div></div></div></div>`;
+}
+function wyStatus(ic,t,on=true){ const e=$('.js-wystat'); if(e){ e.classList.toggle('on',!!on); e.innerHTML=svg(ic,'')+`<span>${esc(t)}</span>`; } }
+function wyBtn(){ const b=$('.js-wymbtn'); if(b) b.innerHTML=wyMode==='music'?svg('x','')+'Stop music':svg('music','')+'My music'; }
+function wyStop(){ wySeq++; clearTimeout(wyTimer); wyMode=''; if(wyAudio){ wyAudio.onended=null; wyAudio.onerror=null; try{ wyAudio.pause(); }catch(e){} } hush(); }
+function wyPlayBlob(blob,onend){
+  const a=wyEl(); a.onended=null; a.onerror=null; try{ a.pause(); }catch(e){}
+  if(wyUrl) URL.revokeObjectURL(wyUrl); wyUrl=URL.createObjectURL(blob);
+  a.src=wyUrl; a.onended=onend||null; a.onerror=onend||null;
+  const p=a.play(); if(p&&p.catch) p.catch(()=>{ wyStatus('play','Tap Hear it again to play it',false); });
+}
+const wyOnce=f=>{ let done=false; return ()=>{ if(!done){ done=true; f(); } }; };
+function worryOpen(){
+  S.worry.log.push({t:Date.now()}); if(S.worry.log.length>300) S.worry.log=S.worry.log.slice(-300); save();
+  closeModal(); go('worried'); wyPlay();
+}
+async function wyPlay(){
+  wyStop(); const my=wySeq; wyMode='msg'; wyBtn();
+  const next=wyOnce(()=>{ if(my===wySeq&&view==='worried') wyAfter(); });
+  const ids=S.worry.msgs.filter(id=>S.messages.some(m=>m.id===id));
+  if(ids.length){
+    const i=(S.worryIdx||0)%ids.length; S.worryIdx=i+1; save();
+    const m=S.messages.find(x=>x.id===ids[i]);
+    let blob=null; if(m.audio){ try{ blob=await idbGet('aud_'+m.id); }catch(e){} }
+    if(my!==wySeq) return;
+    wyStatus('speaker',m.label);
+    if(blob){ wyPlayBlob(blob,next); return; }
+    if(m.text){ wySpeak(m.text,next); return; }
+  }
+  const words=[...worryLines(),worryHere()].filter(Boolean).join('. ');
+  wyStatus('speaker','Listening');
+  wySpeak(words||'You are safe. Everything is okay.',next);
+}
+function wySpeak(text,next){ say(text,next); const w=text.split(/\s+/).length; clearTimeout(wyTimer); wyTimer=setTimeout(next,w*480/(S.voice.rate||0.9)+2500); }
+function wyAfter(){
+  wyMode='';
+  if(S.worry.musicAfter&&S.worry.music.length){ wyMusic(); return; }
+  wyStatus('heart','Tap Hear it again any time',false); wyBtn(); wyHome();
+}
+async function wyMusic(){
+  wyStop(); const my=wySeq; const T=S.worry.music; if(!T.length) return;
+  wyMode='music'; wyBtn(); wyMCount=0;
+  const playNext=async()=>{
+    if(my!==wySeq||view!=='worried') return;
+    if(wyMCount>=T.length){ wyMode=''; wyBtn(); wyStatus('heart','Tap My music to hear it again',false); wyHome(); return; }
+    const t=T[wyMI%T.length]; wyMI++; wyMCount++;
+    let b=null; try{ b=await idbGet('mus_'+t.id); }catch(e){}
+    if(my!==wySeq) return;
+    if(!b){ playNext(); return; }
+    wyStatus('music','Playing '+t.name);
+    wyPlayBlob(b,wyOnce(playNext));
+  };
+  playNext();
+}
+/* Back to the home screen a few minutes after everything has finished */
+function wyHome(){ clearTimeout(wyTimer); const my=wySeq; wyTimer=setTimeout(()=>{ if(my===wySeq&&view==='worried'&&!document.querySelector('#modalRoot .overlay')) go('home'); },4*60e3); }
 
 /* ---------- My Tablets ---------- */
 function hmOfTs(ts){ const d=new Date(ts); return pad(d.getHours())+':'+pad(d.getMinutes()); }
@@ -852,6 +967,7 @@ function liveData(t){
     case 'people':{ const c=S.contacts.filter(x=>x.showPerson!==false).slice(0,4); return c.length?{avs:c,sub:'Tap to call'}:null; }
     case 'about': return S.person.name?{sub:S.person.name}:null;
     case 'feel': return {sub:'Tap to say how you are'};
+    case 'worried': return {sub:'Tap if you feel worried'};
     case 'where':{ const w=whereNow(); const rows=[...w.out,...w.visits].map(x=>({b:x.e.who,s:x.short})); const sayT=whereSay()||'Nobody is out right now.'; if(!rows.length) return {sub:S.whereHome||'Nobody is out right now',say:sayT}; return {rows:rows.slice(0,t.size==='big'?4:3),say:sayT}; }
     case 'meds':{ const A=medsAnswer(); if(A.state==='none') return {sub:A.a1,say:A.say}; if(A.state==='taken') return {done:A.a1.replace('Yes, taken','Taken'),sub:A.a2,say:A.say,ok:true}; return {hero:A.state==='due'?'Not yet':fmtTime(medsToday().find(x=>!x.doneAt&&x.r.time>nowHM()).r.time),sub:A.state==='due'?A.a2:'Next tablets',say:A.say}; }
     default: return null;
@@ -1088,10 +1204,10 @@ function checkReminders(){
 }
 let lastLiveHM='', feelTimer;
 function queueReminder(r,late){
-  if(document.querySelector('#modalRoot [data-rem]')){ if(!remQueue.some(q=>q.r.id===r.id)) remQueue.push({r,late}); return; }
+  if(view==='worried'||document.querySelector('#modalRoot [data-rem]')){ if(!remQueue.some(q=>q.r.id===r.id)) remQueue.push({r,late}); return; }
   showReminder(r,late);
 }
-function nextReminder(){ if(!remQueue.length||document.querySelector('#modalRoot .overlay')) return; const q=remQueue.shift(); showReminder(q.r,q.late); }
+function nextReminder(){ if(!remQueue.length||view==='worried'||document.querySelector('#modalRoot .overlay')) return; const q=remQueue.shift(); showReminder(q.r,q.late); }
 function showReminder(r,late=0){
   const ic=REM_TYPES[r.type]||'bell', col=REM_COLORS[r.type]||'#2F6FA8';
   const missed=late>3;
@@ -1129,7 +1245,7 @@ function pinKey(k){
 let sec='start';
 const SECTIONS=[
   ['start','compass','Start here'],['person','user','The person'],['home','layout','Home screen'],['look','palette','Look and sound'],
-  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['where','people','Where is everyone'],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
+  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['where','people','Where is everyone'],['worried','heart',"I'm worried button"],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
   ['medical','pill','Medical'],['contacts','phone','Contacts'],['log','chart','Wellbeing log'],['share','share','Share and backup'],['info','info','Help and information'],['security','lock','PIN and security']
 ];
 function openSettings(){ $('#settings').classList.remove('hidden'); hush(); renderSettings(); }
@@ -1245,6 +1361,32 @@ where(){
   <button class="btn primary" data-act="edit" data-k="where">+ Add someone</button>
   <div class="list" style="margin-top:12px">${(S.where||[]).map(e=>`<div class="item"><div class="sw" style="--c:#4E6E3A">${wherePhoto(e)?`<img src="${wherePhoto(e)}" alt="">`:svg(e.kind==='visit'?'door':'people','')}</div><div class="grow"><div class="t1">${esc(e.who)}: ${esc(e.text||'')} ${e.active===false?'<span style="color:var(--muted)">(off)</span>':''}</div><div class="t2">${e.kind==='visit'?'Visit':'Away'} · ${wl(e)} · ${fmtTime(e.from)}${e.to?' to '+fmtTime(e.to):''}${whereOn(e,ds)?' · today':''}</div></div><button class="btn small" data-act="edit" data-k="where" data-id="${e.id}">Edit</button></div>`).join('')||'<p>No one added yet.</p>'}</div>
   <div class="card" style="margin-top:14px"><label class="f">When no one is out, show (optional)<input type="text" data-bind="whereHome" value="${esc(S.whereHome||'')}" placeholder="For example: Sal is home with you."></label></div>`;
+},
+worried(){
+  const W=S.worry, now=Date.now(), wk=W.log.filter(x=>!x.better&&now-x.t<7*864e5);
+  const ph=S.contacts.filter(c=>c.phone);
+  const tile=S.tiles.find(t=>t.type==='worried');
+  return `<h1>I'm worried button</h1><p class="intro">A calm button for anxious moments. One tap shows a familiar photo and comforting words, plays a reassurance message in a familiar voice, then their favourite music. Reminders wait until they leave this screen.</p>
+  ${tile&&tile.show===false?`<div class="note warn">The button is hidden on the home screen. Turn it on in Home screen.</div>`:''}
+  <div class="card"><div style="font-weight:700;margin-bottom:6px">Words on screen</div>
+   <label class="f">Comforting words<span class="h">The first line shows biggest. Each new line shows smaller underneath. Also read out when there is no recording.</span><textarea data-bind="worry.lines" style="min-height:90px">${esc(W.lines)}</textarea></label>
+   <p style="color:var(--muted);font-size:.92rem;margin:8px 0 0">If Where is everyone is set up, the screen also says who is out and when they are home.</p></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:4px">Reassurance messages</div><p style="color:var(--muted);font-size:.92rem;margin:0 0 10px">Tick the voice messages to play. A different one plays each time. Short and warm works best, for example: "Hi Mum, it's Sal. You're safe at home. I'll be home at 5. Love you."</p>
+   <div class="list">${S.messages.map(m=>`<label class="item" style="cursor:pointer"><input type="checkbox" data-wymsg="${m.id}" ${W.msgs.includes(m.id)?'checked':''} style="width:26px;height:26px"><div class="sw" style="--c:${m.color||'#B4506F'}">${m.image?`<img src="${m.image}" alt="">`:icon(m.icon)}</div><div class="grow"><div class="t1">${esc(m.label)}</div><div class="t2">${m.audio?'Voice recording':'Read out by the app voice'}</div></div><button class="btn small" data-act="playmsg" data-id="${m.id}">${svg('play')}Play</button></label>`).join('')||'<p style="margin:0">No messages yet.</p>'}</div>
+   <button class="btn primary" style="margin-top:10px" data-act="wynewmsg">${svg('mic')}Record a reassurance message</button></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:8px">Photo</div><div class="row">${W.photo?`<img src="${W.photo}" style="width:110px;height:110px;border-radius:20px;object-fit:cover" alt="">`:''}<label class="btn">${svg('camera')}${W.photo?'Change':'Add a'} photo<input type="file" accept="image/*" class="hidden" data-img="worry.photo" data-max="1000"></label>${W.photo?'<button class="btn danger small" data-act="clearpath" data-v="worry.photo">Remove photo</button>':''}</div>
+   <p style="color:var(--muted);font-size:.92rem;margin:8px 0 0">A happy family photo works well. With no photo, the message's picture or a heart is shown.</p></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:4px">Favourite music</div><p style="color:var(--muted);font-size:.92rem;margin:0 0 10px">Add song files you own, like MP3 or M4A, from Files. Songs inside Apple Music or Spotify can't be added, they are locked to those apps.</p>
+   <div class="list">${W.music.map(t=>`<div class="item"><div class="sw" style="--c:#7A4E9C">${svg('music','')}</div><div class="grow"><div class="t1">${esc(t.name)}</div></div><button class="btn small" data-act="wytest" data-id="${t.id}">${svg('play')}Play</button><button class="btn small danger" data-act="wymdel" data-id="${t.id}" aria-label="Remove">${svg('x')}</button></div>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><label class="btn primary">${svg('upload')}Add songs<input type="file" accept="audio/*" multiple class="hidden" data-wymusic="1"></label><button class="btn" data-act="wyteststop">Stop</button></div>
+   <div style="margin-top:10px">${check('Play the music straight after the message','worry.musicAfter')}</div></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:8px">Call button and night time</div>
+   <label class="f">Show a Call button for<select data-bind="worry.callId"><option value="">No call button</option>${ph.map(c=>`<option value="${c.id}" ${c.id===W.callId?'selected':''}>${esc(c.name)}${c.relation?' ('+esc(c.relation)+')':''}</option>`).join('')}</select></label>
+   ${ph.length?'':'<p style="color:var(--muted);font-size:.92rem;margin:6px 0 0">Add a contact with a phone number first.</p>'}
+   <div style="margin-top:12px">${check('Show the button on the night screen','worry.onNight')}</div></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:4px">How often it is used</div>
+   <div style="font-family:var(--display);font-size:1.6rem;font-weight:600">${wk.length} time${wk.length===1?'':'s'} in the last 7 days</div>
+   ${W.log.length?`<div class="list" style="margin-top:8px">${W.log.slice(-8).reverse().map(x=>{const d=new Date(x.t);return `<div class="item"><div class="grow"><div class="t1">${x.better?'Tapped "I feel better"':'Pressed the button'}</div><div class="t2">${dayLabel(ymd(d))}, ${fmtTime(pad(d.getHours())+':'+pad(d.getMinutes()))}</div></div></div>`}).join('')}</div>`:'<p style="color:var(--muted);margin:6px 0 0">Not used yet. This also shows in the family update.</p>'}</div>`;
 },
 contacts(){
   const groups=['Emergency','Family','Doctor or health','Carer','Friend'];
@@ -1367,9 +1509,9 @@ function edCollect(){
 
 /* ---------- message editor with recorder ---------- */
 let msgDraft=null, rec=null, recChunks=[], recBlob=null, recStream=null;
-function openMsgEditor(id){
+function openMsgEditor(id,preset){
   const ex=id?S.messages.find(m=>m.id===id):null;
-  msgDraft=JSON.parse(JSON.stringify(ex||{id:uid(),label:'',text:'',icon:'message',image:'',color:'#B4506F',onHome:true,audio:false}));
+  msgDraft=JSON.parse(JSON.stringify(ex||Object.assign({id:uid(),label:'',text:'',icon:'message',image:'',color:'#B4506F',onHome:true,audio:false},preset||{})));
   recBlob=null;
   modal(`<h2>${ex?'Edit':'New'} audio message</h2>
    <label class="f">Name on the tile<input type="text" id="mg_label" value="${esc(msgDraft.label)}" placeholder="For example: Hello from Sal"></label>
@@ -1446,6 +1588,8 @@ function familyUpdate(days){
   if(L.length){ t+=`Average scores (1 poor to 5 good): mood ${avg(L.map(l=>l.mood))}, memory ${avg(L.map(l=>l.memory))}, calm ${avg(L.map(l=>l.calm))}, sleep ${avg(L.map(l=>l.sleep))}.\n`; }
   const bk=Object.entries(beh).sort((a,b)=>b[1]-a[1]); if(bk.length) t+=`Changes noticed: ${bk.map(([b,c])=>`${b.toLowerCase()} (${c}x)`).join(', ')}.\n`;
   const notes=L.filter(l=>l.notes).slice(-5); if(notes.length) t+=`\nRecent notes:\n${notes.map(l=>`- ${l.date}: ${l.notes}`).join('\n')}\n`;
+  const wl=(S.worry&&S.worry.log||[]).filter(x=>!x.better&&ymd(new Date(x.t))>=from);
+  if(wl.length){ const ev=wl.filter(x=>{const h=new Date(x.t).getHours();return h>=16||h<6}).length; t+=`I'm worried button: pressed ${wl.length} time${wl.length>1?'s':''}${ev>wl.length/2?', mostly late afternoon or night':''}.\n`; }
   t+=`\nComing up in the next 2 weeks:\n${up.length?up.map(([ds,e])=>`- ${dayLabel(ds)} ${e.time?fmtTime(e.time):''}: ${e.title}${e.who?' (with '+e.who+')':''}`).join('\n'):'- Nothing booked'}\n`;
   return t;
 }
@@ -1480,12 +1624,14 @@ function exportCSV(){
 }
 async function backup(){
   const audio={}; for(const m of S.messages){ if(m.audio){ try{ const b=await idbGet('aud_'+m.id); if(b) audio[m.id]={type:b.type,data:await blobToB64(b)}; }catch(e){} } }
-  download(`my-day-backup-${ymd(new Date())}.json`,JSON.stringify({app:'myday',v:1,state:S,audio}),'application/json');
+  const music={}; for(const t of (S.worry.music||[])){ try{ const b=await idbGet('mus_'+t.id); if(b) music[t.id]={type:b.type,data:await blobToB64(b)}; }catch(e){} }
+  download(`my-day-backup-${ymd(new Date())}.json`,JSON.stringify({app:'myday',v:1,state:S,audio,music}),'application/json');
 }
 const blobToB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 async function restore(file){
   try{ const o=JSON.parse(await file.text()); if(o.app!=='myday') throw 0;
     for(const [id,a] of Object.entries(o.audio||{})){ const b=await (await fetch(a.data)).blob(); await idbPut('aud_'+id,b); }
+    for(const [id,a] of Object.entries(o.music||{})){ const b=await (await fetch(a.data)).blob(); await idbPut('mus_'+id,b); }
     localStorage.setItem(KEY,JSON.stringify(o.state)); load(); toast('Backup loaded'); renderSettings(); }
   catch(e){ toast('That file is not a My Day backup'); }
 }
@@ -1564,6 +1710,7 @@ function loadSample(){
   S.medical.allergies='Penicillin';
   const sm=uid(), dm=uid();
   S.messages=[{id:sm,label:'Hello from Sal',text:'Hi Mum, it’s Sal. I’m at work and I’ll be home at 5 o’clock. Love you.',icon:'user',image:'',color:'#B4506F',onHome:true,audio:false},{id:dm,label:'Lock the door',text:'Before bed, check the front door is locked and the key is on the hook.',icon:'door',image:'',color:'#24375A',onHome:true,audio:false}];
+  { const sal=S.contacts.find(c=>/^sal/i.test(c.name||'')&&c.phone); S.worry=Object.assign(defaults().worry,{lines:'You are safe.\nYou are at home and Sal loves you.',msgs:[sm],callId:sal?sal.id:''}); }
   S.tiles=S.tiles.filter(x=>x.type!=='msgref').concat([{id:'m_'+sm,type:'msgref',msgId:sm,color:'#B4506F',size:'n',show:true,icon:'user',image:'',label:''},{id:'m_'+dm,type:'msgref',msgId:dm,color:'#24375A',size:'n',show:true,icon:'door',image:'',label:''}]);
   const L=[]; for(let i=20;i>=1;i--){ const r=()=>Math.max(1,Math.min(5,Math.round(3.6+Math.sin(i/3)*0.8+(Math.random()-.5)))); L.push({id:uid(),date:ymd(addDays(new Date(),-i)),mood:r(),memory:Math.max(1,r()-1),orientation:r(),calm:r(),sleep:r(),appetite:r(),independence:r(),stage:3,behaviours:i%5===0?['Repeating questions']:i%7===0?['Late afternoon confusion']:[],notes:i===4?'Bit unsettled after visitors left.':'',by:'Sal'}); }
   S.logs=L; S.setup=true; save();
@@ -1582,7 +1729,12 @@ const ACT={
   tile(el){ const id=el.dataset.id; const t=S.tiles.find(x=>x.id===id);
     if(t&&t.type==='msgref'){ playMessage(t.msgId); return; }
     if(id.startsWith('m_')){ playMessage(id.slice(2)); return; }
+    if(t&&t.type==='worried'){ worryOpen(); return; }
     if(t) go(t.type); },
+  worrynow(){ worryOpen(); },
+  wyagain(){ wyPlay(); },
+  wymusic(){ if(wyMode==='music') { wyStop(); wyStatus('heart',"Tap Hear it again or My music any time",false); wyBtn(); } else wyMusic(); },
+  wybetter(){ S.worry.log.push({t:Date.now(),better:true}); save(); wyStop(); say("I'm glad. You are doing well."); go('home'); },
   go(el){ go(el.dataset.v); },
   readscreen(){ if(view==='today') say(morningText()); else say($$('#app [data-say]').filter(e=>!e.matches('button.bigbtn')).map(e=>e.dataset.say||e.innerText).filter(Boolean).join('. ')); },
   done(el){ const ds=el.dataset.ds, id=el.dataset.id; S.done[ds]=S.done[ds]||{}; if(S.done[ds][id]) delete S.done[ds][id]; else { S.done[ds][id]=Date.now(); say('Well done'); } pruneDone(); save(); render(); },
@@ -1612,7 +1764,7 @@ const ACT={
   morning(){ closeModal(); go('today'); setTimeout(()=>say(morningText()),300); },
   // settings
   sec(el){ sec=el.dataset.v; renderSettings(); $('#settings main').scrollTop=0; },
-  closesettings(){ syncMsgTiles(); save(); closeSettings(); },
+  closesettings(){ wyStop(); syncMsgTiles(); save(); closeSettings(); },
   clearpath(el){ setPath(el.dataset.v,''); save(); renderSettings(); },
   tilestyle(el){ S.tileStyle=el.dataset.v; save(); applyLook(); renderSettings(); },
   theme(el){ S.theme=el.dataset.v; save(); applyLook(); renderSettings(); },
@@ -1647,6 +1799,10 @@ const ACT={
   addband(){ S.clothing.push({min:0,max:0,text:''}); save(); renderSettings(); },
   delband(el){ S.clothing.splice(+el.dataset.i,1); save(); renderSettings(); },
   editmsg(el){ openMsgEditor(el.dataset.id); },
+  wynewmsg(){ openMsgEditor(null,{onHome:false,icon:'heart',color:'#2C7F86',label:'You are safe',_worry:true}); },
+  async wytest(el){ try{ const b=await idbGet('mus_'+el.dataset.id); if(b) wyPlayBlob(b,null); else toast('That song could not be found. Try adding it again.'); }catch(e){ toast('Could not play that song'); } },
+  wyteststop(){ wyStop(); },
+  wymdel(el){ const id=el.dataset.id; confirmBox('Remove this song?',async()=>{ S.worry.music=S.worry.music.filter(t=>t.id!==id); await idbDel('mus_'+id); save(); renderSettings(); }); },
   playmsg(el){ playMessage(el.dataset.id); },
   recstart(){ recStart(); },
   recplay(){ recPlay(); },
@@ -1659,9 +1815,10 @@ const ACT={
     if(!msgDraft.label){ toast('Please give the message a name'); return; }
     if(recBlob){ await idbPut('aud_'+msgDraft.id,recBlob); msgDraft.audio=true; } else if(msgDraft._delAudio){ await idbDel('aud_'+msgDraft.id); }
     delete msgDraft._delAudio;
+    if(msgDraft._worry){ delete msgDraft._worry; if(!S.worry.msgs.includes(msgDraft.id)) S.worry.msgs.push(msgDraft.id); }
     const i=S.messages.findIndex(m=>m.id===msgDraft.id); if(i>=0) S.messages[i]=msgDraft; else S.messages.push(msgDraft);
     syncMsgTiles(); save(); closeModal(); renderSettings(); },
-  msgdel(){ const id=msgDraft.id; confirmBox('Delete this message?',async()=>{ S.messages=S.messages.filter(m=>m.id!==id); await idbDel('aud_'+id); syncMsgTiles(); save(); renderSettings(); }); },
+  msgdel(){ const id=msgDraft.id; confirmBox('Delete this message?',async()=>{ S.messages=S.messages.filter(m=>m.id!==id); S.worry.msgs=S.worry.msgs.filter(x=>x!==id); await idbDel('aud_'+id); syncMsgTiles(); save(); renderSettings(); }); },
   newlog(){ openLog(); }, editlog(el){ openLog(el.dataset.id); },
   lv(el){ logDraft[el.dataset.k]=+el.dataset.v; $$(`[data-act="lv"][data-k="${el.dataset.k}"]`).forEach(b=>b.classList.toggle('on',b===el)); },
   logsave(){ logDraft.date=$('#lg_date').value||ymd(new Date()); logDraft.by=$('#lg_by').value; logDraft.stage=+$('#lg_stage').value; logDraft.notes=$('#lg_notes').value; logDraft.behaviours=$$('[data-beh]').filter(c=>c.checked).map(c=>c.dataset.beh);
@@ -1684,11 +1841,11 @@ document.addEventListener('click',e=>{
   const inSettings=!$('#settings').classList.contains('hidden');
   const a=e.target.closest('[data-act]');
   // tap to hear (person screens only)
-  if(!inSettings&&!arranging&&S.tapToHear&&!e.target.closest('#modalRoot .modal input,#modalRoot .modal textarea')){
+  if(!inSettings&&!arranging&&S.tapToHear&&!(view==='worried'&&wyMode)&&!e.target.closest('#modalRoot .modal input,#modalRoot .modal textarea')){
     const s=e.target.closest('[data-say]');
-    const quiet=a&&['readscreen','done','feel','tile','remdone','snooze','medtaken','nightpeek','replaymsg','morning','call000','carer','pin'].includes(a.dataset.act);
+    const quiet=a&&['readscreen','done','feel','tile','remdone','snooze','medtaken','nightpeek','worrynow','wyagain','wymusic','wybetter','replaymsg','morning','call000','carer','pin'].includes(a.dataset.act);
     if(s&&!quiet&&s.dataset.say) say(s.dataset.say);
-    else if(a&&a.dataset.act==='tile'){ const t=S.tiles.find(x=>x.id===a.dataset.id); if(t&&t.type!=='msgref'&&!a.dataset.id.startsWith('m_')) say(a.dataset.say.split('. ')[0]); }
+    else if(a&&a.dataset.act==='tile'){ const t=S.tiles.find(x=>x.id===a.dataset.id); if(t&&t.type!=='msgref'&&t.type!=='worried'&&!a.dataset.id.startsWith('m_')) say(a.dataset.say.split('. ')[0]); }
   }
   if(!a) return;
   const fn=ACT[a.dataset.act]; if(fn){ if(a.tagName==='BUTTON'&&a.closest('form')) e.preventDefault(); fn(a,e); }
@@ -1697,10 +1854,12 @@ document.addEventListener('change',async e=>{
   const el=e.target;
   if(el.dataset.bind){ let v=el.type==='checkbox'?el.checked:el.type==='number'||el.type==='range'?+el.value:el.value; setPath(el.dataset.bind,v); save(); if(el.type==='checkbox'||el.tagName==='SELECT') { if(el.closest('#settings')) renderSettings(); } return; }
   if(el.dataset.act==='secsel'){ sec=el.value; renderSettings(); return; }
+  if(el.dataset.wymsg){ const id=el.dataset.wymsg; S.worry.msgs=S.worry.msgs.filter(x=>x!==id); if(el.checked) S.worry.msgs.push(id); save(); return; }
+  if(el.dataset.wymusic&&el.files&&el.files.length){ let n=0; for(const file of el.files){ const id=uid(); try{ await idbPut('mus_'+id,file); S.worry.music.push({id,name:file.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ')}); n++; }catch(e){} } save(); el.value=''; renderSettings(); toast(n?`${n} song${n>1?'s':''} added`:'Could not save those songs. The device may be full.'); return; }
   if(el.dataset.ed==='repeat'){ edDraft.repeat=el.value; edVis(); }
   if(el.dataset.ed==='type'){ edDraft.type=el.value; edVis(); }
   const f=el.files&&el.files[0]; if(!f) return;
-  if(el.dataset.img){ setPath(el.dataset.img,await readImage(f)); save(); renderSettings(); }
+  if(el.dataset.img){ setPath(el.dataset.img,await readImage(f,+el.dataset.max||480)); save(); renderSettings(); }
   if(el.dataset.tileimg){ teDraft.image=await readImage(f); toast('Photo chosen. Tap Save.'); }
   if(el.dataset.edimg){ edCollect(); edDraft[el.dataset.edimg]=await readImage(f); const k=edKind; const d=edDraft; openEditor(k); edDraft=d; $$('[data-ed]').forEach(x=>{ const v=d[x.dataset.ed]; if(x.type==='checkbox') x.checked=v!==false; else x.value=v==null?'':v; }); const box=$(`[data-fk="${el.dataset.edimg}"] .row`); if(box) box.insertAdjacentHTML('afterbegin',`<img src="${d[el.dataset.edimg]}" style="width:56px;height:56px;border-radius:50%;object-fit:cover" alt="">`); }
   if(el.dataset.msgimg){ msgDraft.image=await readImage(f); toast('Photo chosen'); }
