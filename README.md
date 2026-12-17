@@ -9,6 +9,7 @@ One page (`index.html`) plus an offline helper (`sw.js`), app icons and `manifes
 - **Time of day:** the home screen says it in words, for example "It's Thursday afternoon", to help with orientation.
 - **Night screen:** between set hours (default 8pm to 6am) the home screen turns into a dark, calm screen with the time, "It's night time. Time for bed." and an optional comforting line from the carer. Reminders still pop up. "Show my day" brings the tiles back for 3 minutes. Set it in Look and sound.
 - **My Tablets:** answers "Did I take my tablets?" Shows each tablet reminder for today as taken (with the time), not taken yet, or later today, with an "I have taken them" button. Add a photo of the tablets to a medication reminder so it shows on the pop-up and this page.
+- **Where is everyone?:** answers "Where is Sal?" and "Is anyone coming today?". Carers set routines once (for example Sal at work weekdays 12 to 5) and add visits. The tile and page update through the day, and the morning summary includes them. Set up in the carer area under Where is everyone.
 - **Home dashboard** that always fits on one screen. Tiles resize to fill the space, whether there are 2 or 12.
 - **Fully customisable tiles:** order (drag), size (normal, wide, big), colour, icon or photo, label, show or hide, live info on or off. Quick layouts: Everything, Simple (4 big tiles), Very simple (2 tiles).
 - **Read aloud:** tap anything to hear it. Choice of voice and speed.

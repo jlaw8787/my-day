@@ -68,6 +68,13 @@ img{max-width:100%}
 .night .nbtn{margin-top:clamp(14px,3vh,34px);background:transparent;color:#C9C0AA;border:2px solid #3A4357;border-radius:999px;padding:14px 26px;font-size:1.15rem;font-family:var(--display);font-weight:600;display:inline-flex;align-items:center;gap:10px}
 .night .nbtn svg{width:22px;height:22px}
 .night ~ .carer-btn,.night .carer-btn{color:#6F7585}
+/* Where is everyone */
+.wh{font-family:var(--display);font-size:1.25rem;font-weight:600;color:var(--muted);margin:8px 4px 10px}
+.wcard{display:flex;align-items:center;gap:20px;padding:20px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:14px}
+.wcard img,.wcard .av{width:96px;height:96px;flex:0 0 auto;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#4E6E3A;color:#fff;font-family:var(--display);font-weight:600;font-size:2rem}
+.wcard .av svg{width:48px;height:48px}
+.wcard .w1{font-family:var(--display);font-weight:600;font-size:clamp(24px,3.2vw,36px);line-height:1.15}
+.wcard .w2{font-size:clamp(18px,2.2vw,24px);color:var(--muted);margin-top:4px}
 /* My Tablets */
 .tile.ok .done-hero{color:#2F7D55}body.tiles-bold .tile.ok .done-hero{color:#fff}body.theme-dark .tile.ok .done-hero{color:#7CC39A}
 .medans{display:flex;align-items:center;gap:18px;padding:22px;border-radius:var(--radius);background:color-mix(in srgb,var(--c) 10%,var(--card));border:1px solid color-mix(in srgb,var(--c) 25%,var(--line));margin-bottom:16px}
@@ -534,6 +541,7 @@ const TILE_TYPES = {
   people:{label:'My People',icon:'phone',color:'#3F7D5C'},
   feel:{label:'How I Feel',icon:'smile',color:'#9A7316'},
   meds:{label:'My Tablets',icon:'pill',color:'#B4506F'},
+  where:{label:'Where is everyone?',icon:'people',color:'#4E6E3A'},
   clock:{label:'Clock',icon:'clock',color:'#24375A'}
 };
 const REM_TYPES = {medication:'pill',meal:'meal',appointment:'stethoscope',activity:'walk',household:'home',drink:'drop',sleep:'bed',other:'bell'};
@@ -541,7 +549,7 @@ const REM_COLORS = {medication:'#B4506F',meal:'#C0623B',appointment:'#7A4E9C',ac
 
 /* ---------- state ---------- */
 function defaultTiles(){
-  return Object.entries(TILE_TYPES).map(([id,t])=>({id,type:id,label:t.label,icon:t.icon,image:'',color:t.color,size:id==='today'?'w2':'n',show:id!=='clock',live:true}));
+  return Object.entries(TILE_TYPES).map(([id,t])=>({id,type:id,label:t.label,icon:t.icon,image:'',color:t.color,size:id==='today'?'w2':'n',show:id!=='clock'&&id!=='where',live:true}));
 }
 function defaults(){
   return {
@@ -574,6 +582,7 @@ function defaults(){
     voice:{name:'',rate:0.9},
     tapToHear:true,readMorning:true,lastMorning:'',
     night:{on:true,start:'20:00',end:'06:00',note:''},
+    where:[],whereHome:'',
     chime:true
   };
 }
@@ -598,6 +607,8 @@ function migrate(){
   const ic=v=>EMOJI_TO_IC[v]||v;
   (S.tiles||[]).forEach(t=>{ t.icon=ic(t.icon); t.color=col(t.color); if(TILE_TYPES[t.type]&&t.icon&&!IC[t.icon]&&!String(t.icon).startsWith('data:')) t.icon=TILE_TYPES[t.type].icon; });
   (S.messages||[]).forEach(m=>{ m.icon=ic(m.icon); m.color=col(m.color); });
+  if(S.tiles&&!S.tiles.some(t=>t.type==='where')) S.tiles.push({id:'where',type:'where',label:'Where is everyone?',icon:'people',image:'',color:'#4E6E3A',size:'n',show:(S.where||[]).length>0,live:true});
+  if(!Array.isArray(S.where)) S.where=[];
   if(S.tiles&&!S.tiles.some(t=>t.type==='meds')){ const hasMeds=(S.reminders||[]).some(r=>r.type==='medication'); S.tiles.push({id:'meds',type:'meds',label:'My Tablets',icon:'pill',image:'',color:'#B4506F',size:'n',show:hasMeds,live:true}); }
   (S.events||[]).forEach(e=>{ e.icon=ic(e.icon); });
 }
@@ -757,11 +768,35 @@ function render(){
   applyLook();
   document.documentElement.style.setProperty('--scale',S.scale);
   const app=$('#app');
-  const views={meds:vMeds,home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
+  const views={where:vWhere,meds:vMeds,home:vHome,today:vToday,weather:vWeather,reminders:vReminders,calendar:vCalendar,messages:vMessages,about:vAbout,people:vPeople,feel:vFeel,clock:vClock};
   if(view==='home'&&!arranging&&nightWanted()){ app.innerHTML=vNight(); return; }
   app.innerHTML=(views[view]||vHome)();
   if(view==='home') requestAnimationFrame(fitGrid);
   if(view==='home'||view==='weather'||view==='today') fillWeather();
+}
+
+/* ---------- Where is everyone ---------- */
+const lc1=t=>t?t[0].toLowerCase()+t.slice(1):t;
+const addMin=(hm,m)=>{ const x=(+hm.slice(0,2))*60+ +hm.slice(3)+m; return pad(Math.min(23,Math.floor(x/60)))+':'+pad(x>=1440?59:x%60); };
+function whereOn(e,ds){ if(e.active===false) return false; if(e.repeat==='daily') return true; if(e.repeat==='weekdays') return (e.days||[]).includes(parseYmd(ds).getDay()); return e.date===ds; }
+function wherePhoto(e){ if(e.photo) return e.photo; const n=(e.who||'').trim().toLowerCase(); const c=S.contacts.find(c=>(c.name||'').trim().toLowerCase()===n||(c.name||'').trim().toLowerCase().split(' ')[0]===n); return c&&c.photo||''; }
+function whereNow(){
+  const ds=ymd(new Date()), hm=nowHM(), out=[], visits=[];
+  (S.where||[]).filter(e=>whereOn(e,ds)&&e.who).sort((a,b)=>(a.from||'').localeCompare(b.from||'')).forEach(e=>{
+    if(e.kind==='visit'){ const end=e.to||addMin(e.from||'00:00',120); if(hm<(e.from||'00:00')) visits.push({e,line:`${e.who} is coming at ${fmtTime(e.from)}`,sub:e.text||'',short:`Coming ${fmtTime(e.from)}`}); else if(hm<end) visits.push({e,line:`${e.who} is visiting now`,sub:e.to?`Here until ${fmtTime(e.to)}`:'',short:'Visiting now'}); }
+    else if(e.from&&e.to&&hm>=e.from&&hm<e.to){ out.push({e,line:`${e.who} is ${lc1(e.text||'out')}`,sub:`Home at ${fmtTime(e.to)}`,short:`${lc1(e.text||'Out')[0].toUpperCase()+lc1(e.text||'out').slice(1)}, home ${fmtTime(e.to)}`}); }
+  });
+  return {out,visits};
+}
+function whereSay(){ const w=whereNow(); const a=[...w.out.map(x=>`${x.line}. ${x.sub}.`),...w.visits.map(x=>`${x.line}.${x.sub?' '+x.sub+'.':''}`)]; if(!w.out.length&&S.whereHome) a.unshift(S.whereHome); return a.join(' '); }
+function vWhere(){
+  const w=whereNow();
+  const card=x=>{ const ph=wherePhoto(x.e); const say=`${x.line}. ${x.sub}`; return `<div class="wcard" data-say="${esc(say)}">${ph?`<img src="${ph}" alt="">`:`<div class="av">${esc(initials(x.e.who))}</div>`}<div style="min-width:0"><div class="w1">${esc(x.line)}</div>${x.sub?`<div class="w2">${esc(x.sub)}</div>`:''}</div></div>`; };
+  return `<div class="screen">${topbar('Where is everyone?')}<div class="scroll">
+   ${w.out.length?`<h2 class="wh">Out right now</h2>${w.out.map(card).join('')}`:(S.whereHome&&w.visits.length)?`<h2 class="wh">Right now</h2><div class="wcard" data-say="${esc(S.whereHome)}"><div class="av" style="background:#4E6E3A">${svg('home','')}</div><div><div class="w1">${esc(S.whereHome)}</div></div></div>`:''}
+   ${w.visits.length?`<h2 class="wh">Coming to see you today</h2>${w.visits.map(card).join('')}`:''}
+   ${!w.out.length&&!w.visits.length?`<div class="wcard" data-say="${esc(S.whereHome||'Nobody is out right now.')}"><div class="av" style="background:#4E6E3A">${svg('home','')}</div><div><div class="w1">${esc(S.whereHome||'Nobody is out right now.')}</div></div></div>`:''}
+  </div></div>`;
 }
 
 /* ---------- My Tablets ---------- */
@@ -817,6 +852,7 @@ function liveData(t){
     case 'people':{ const c=S.contacts.filter(x=>x.showPerson!==false).slice(0,4); return c.length?{avs:c,sub:'Tap to call'}:null; }
     case 'about': return S.person.name?{sub:S.person.name}:null;
     case 'feel': return {sub:'Tap to say how you are'};
+    case 'where':{ const w=whereNow(); const rows=[...w.out,...w.visits].map(x=>({b:x.e.who,s:x.short})); const sayT=whereSay()||'Nobody is out right now.'; if(!rows.length) return {sub:S.whereHome||'Nobody is out right now',say:sayT}; return {rows:rows.slice(0,t.size==='big'?4:3),say:sayT}; }
     case 'meds':{ const A=medsAnswer(); if(A.state==='none') return {sub:A.a1,say:A.say}; if(A.state==='taken') return {done:A.a1.replace('Yes, taken','Taken'),sub:A.a2,say:A.say,ok:true}; return {hero:A.state==='due'?'Not yet':fmtTime(medsToday().find(x=>!x.doneAt&&x.r.time>nowHM()).r.time),sub:A.state==='due'?A.a2:'Next tablets',say:A.say}; }
     default: return null;
   }
@@ -827,7 +863,7 @@ function tileHTML(t,opts={}){
   const isMsg=t.type==='message';
   const photo=t.image||(t.type==='about'&&S.person.photo);
   const chip=`<span class="chip">${photo?`<img src="${photo}" alt="">`:icon(t.icon)}</span>`;
-  const hasHero=L&&(L.hero||L.list||L.done);
+  const hasHero=L&&(L.hero||L.list||L.done||L.rows);
   const cls=['tile',L&&L.wx?'wx':'',L&&L.ok?'ok':'',t.size==='w2'?'w2':t.size==='big'?'big':'',hasHero?'':'plain',photo&&!hasHero?'photo':''].join(' ');
   let say=t.label; if(L){ if(L.hero) say+='. '+L.hero; if(L.sub&&!L.done) say+='. '+L.sub; if(L.wear) say+='. '+(L.sayWear||L.wear)+(L.rain?' '+L.rain:''); if(L.list) say+='. '+L.list.map(i=>fmtTime(i.time)+', '+i.title).join('. '); if(L.done) say+='. '+L.done+'. '+L.sub; }
   if(L&&L.clock) say='The time is '+clockNow()+'. '+longDate(new Date());
@@ -835,7 +871,7 @@ function tileHTML(t,opts={}){
   const play=isMsg?`<span class="pill">${svg('play')}Play</span>`:'';
   let body;
   if(hasHero){
-    const heroHTML=L.done?`<div class="done-hero">${svg('check','')}${esc(L.done)}</div><div class="sub">${esc(L.sub)}</div>`:L.list?`<ul class="tl">${L.list.map(i=>`<li><b>${fmtTime(i.time)}</b><span>${esc(i.title)}</span></li>`).join('')}</ul>`
+    const heroHTML=L.done?`<div class="done-hero">${svg('check','')}${esc(L.done)}</div><div class="sub">${esc(L.sub)}</div>`:L.rows?`<ul class="tl">${L.rows.map(r=>`<li><b>${esc(r.b)}</b><span>${esc(r.s)}</span></li>`).join('')}</ul>`:L.list?`<ul class="tl">${L.list.map(i=>`<li><b>${fmtTime(i.time)}</b><span>${esc(i.title)}</span></li>`).join('')}</ul>`
       :`<div class="hero ${L.clock?'js-clock':''}">${L.art||''}${esc(L.hero)}</div>${L.sub?`<div class="sub">${esc(L.sub)}</div>`:''}${L.wear?`<div class="wearline">${svg('shirt','')}<span>${esc(L.wear)}</span></div>`:''}${L.rain?`<div class="wearline rain">${svg('umbrella','')}<span>${esc(L.rain)}</span></div>`:''}`;
     body=`<div class="t-top">${chip}<div class="lb">${esc(t.label)}</div>${play}</div><div class="t-body">${heroHTML}</div>`;
   } else {
@@ -916,6 +952,7 @@ function morningText(){
   let t=`Good ${partOfDay()}${name?', '+name:''}! Today is ${DAYNAMES[d.getDay()]}, the ${ordinal(d.getDate())} of ${MONTHS[d.getMonth()]}. `;
   if(items.length){ t+=`Here's what you have happening today. `; items.forEach(i=>{ t+=`${i.time?fmtTime(i.time)+', ':''}${i.title}. ${i.who?i.who+' will take you. ':''}`; }); }
   else t+='You have a quiet day today. Nothing is planned. ';
+  const ws=whereSay(); if(ws) t+=ws+' ';
   const w=S.weatherCache, wd=wxToday(w);
   if(w&&wd){ t+=`The weather today is ${WX(wd.code)[1].toLowerCase()}, up to ${wd.max} degrees. ${clothingFor(wd.max)} `; if(wd.rain>=50&&S.rainNote) t+=S.rainNote; }
   return t;
@@ -1047,7 +1084,7 @@ function checkReminders(){
   $$('.js-date').forEach(e=>e.textContent=longDate(new Date()));
   $$('.js-when').forEach(e=>{ e.innerHTML=whenHTML(); e.dataset.say=whenText()+'. Today is '+longDate(new Date()); });
   if(view==='home'&&!arranging){ const want=nightWanted(), showing=!!document.querySelector('#app .night'); if(want!==showing) render(); }
-  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar','meds'].includes(t.type)){ el.outerHTML=tileHTML(t,{edit:arranging}); ch=true; } }); if(ch) fitGrid(); } }
+  if(view==='home'&&!document.querySelector('.overlay')){ const now2=nowHM(); if(now2!==lastLiveHM){ lastLiveHM=now2; let ch=false; $$('#grid .tile').forEach(el=>{ const t=S.tiles.find(x=>x.id===el.dataset.id); if(t&&t.live&&['today','reminders','calendar','meds','where'].includes(t.type)){ el.outerHTML=tileHTML(t,{edit:arranging}); ch=true; } }); if(ch) fitGrid(); } }
 }
 let lastLiveHM='', feelTimer;
 function queueReminder(r,late){
@@ -1092,7 +1129,7 @@ function pinKey(k){
 let sec='start';
 const SECTIONS=[
   ['start','compass','Start here'],['person','user','The person'],['home','layout','Home screen'],['look','palette','Look and sound'],
-  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
+  ['reminders','bell','Reminders'],['calendar','calendar','Calendar'],['where','people','Where is everyone'],['weather','cloudSun','Weather and clothing'],['messages','mic','Audio messages'],
   ['medical','pill','Medical'],['contacts','phone','Contacts'],['log','chart','Wellbeing log'],['share','share','Share and backup'],['info','info','Help and information'],['security','lock','PIN and security']
 ];
 function openSettings(){ $('#settings').classList.remove('hidden'); hush(); renderSettings(); }
@@ -1201,6 +1238,14 @@ medical(){
   <div class="list" style="margin-top:10px">${m.meds.map(x=>`<div class="item"><div class="sw" style="--c:#B4506F">${svg('pill','')}</div><div class="grow"><div class="t1">${esc(x.name)} ${x.dose?'· '+esc(x.dose):''}</div><div class="t2">${esc(x.when||'')} ${x.notes?'· '+esc(x.notes):''}</div></div><button class="btn small" data-act="edit" data-k="med" data-id="${x.id}">Edit</button></div>`).join('')}</div>
   <div class="note">Tip: add a matching reminder for each medicine time in Reminders.</div>`;
 },
+where(){
+  const ds=ymd(new Date());
+  const wl=e=>e.repeat==='daily'?'Every day':e.repeat==='weekdays'?((e.days||[]).map(d=>WEEKDAYS[d]).join(', ')||'No days chosen'):(e.date?dayLabel(e.date):'');
+  return `<h1>Where is everyone</h1><p class="intro">Answers “Where is Sal?” and “Is anyone coming today?”. Set up regular routines once, like work days, and add visits as they come up. The home tile and page update on their own through the day.</p>
+  <button class="btn primary" data-act="edit" data-k="where">+ Add someone</button>
+  <div class="list" style="margin-top:12px">${(S.where||[]).map(e=>`<div class="item"><div class="sw" style="--c:#4E6E3A">${wherePhoto(e)?`<img src="${wherePhoto(e)}" alt="">`:svg(e.kind==='visit'?'door':'people','')}</div><div class="grow"><div class="t1">${esc(e.who)}: ${esc(e.text||'')} ${e.active===false?'<span style="color:var(--muted)">(off)</span>':''}</div><div class="t2">${e.kind==='visit'?'Visit':'Away'} · ${wl(e)} · ${fmtTime(e.from)}${e.to?' to '+fmtTime(e.to):''}${whereOn(e,ds)?' · today':''}</div></div><button class="btn small" data-act="edit" data-k="where" data-id="${e.id}">Edit</button></div>`).join('')||'<p>No one added yet.</p>'}</div>
+  <div class="card" style="margin-top:14px"><label class="f">When no one is out, show (optional)<input type="text" data-bind="whereHome" value="${esc(S.whereHome||'')}" placeholder="For example: Sal is home with you."></label></div>`;
+},
 contacts(){
   const groups=['Emergency','Family','Doctor or health','Carer','Friend'];
   return `<h1>Contacts</h1><p class="intro">People switched on for “My People” show with a big Call button for the person.</p>
@@ -1282,6 +1327,10 @@ const SCHEMA={
     blank:()=>({title:'',type:'medication',time:'09:00',message:'',repeat:'daily',days:[1,2,3,4,5],every:2,start:ymd(new Date()),until:'',speak:true,active:true})},
   event:{title:'Appointment',list:()=>S.events,fields:[['title','What','text','For example: Doctor’s appointment'],['date','Date','date'],['time','Time','time'],['who','Who is going with them','text','Read out as “Sal will take you”'],['where','Where','text'],['notes','Notes','textarea'],['icon','Icon','emoji']],
     blank:()=>({title:'',date:ymd(new Date()),time:'10:00',who:'',where:'',notes:'',icon:'calendar',source:'app'})},
+  where:{title:'Entry',list:()=>S.where,fields:[['who','Who','text','For example: Sal'],['kind','What kind','select',[['away','Away from home (work, shops, holiday)'],['visit','Coming to visit']]],
+    ['text','What to say','text','For example: At work, or Coming for a cup of tea'],['repeat','When','select',[['weekdays','On chosen days'],['daily','Every day'],['none','Just one day']]],
+    ['days','Days','days'],['date','Date','date'],['from','From','time'],['to','Until (for away: when they are home again)','time'],['photo','Photo (optional, uses their contact photo if blank)','image'],['active','Show this','check']],
+    blank:()=>({who:'',kind:'away',text:'At work',repeat:'weekdays',days:[1,2,3,4,5],date:ymd(new Date()),from:'08:30',to:'17:00',photo:'',active:true})},
   med:{title:'Medicine',list:()=>S.medical.meds,fields:[['name','Medicine name','text'],['dose','Dose','text','For example: 1 tablet, 10mg'],['when','When','text','For example: 8am with breakfast'],['notes','Instructions','textarea']],blank:()=>({name:'',dose:'',when:'',notes:''})},
   contact:{title:'Contact',list:()=>S.contacts,fields:[['name','Name','text'],['relation','Relationship','text','For example: Daughter, GP'],['type','Group','select',['Emergency','Family','Doctor or health','Carer','Friend'].map(x=>[x,x])],['phone','Phone','tel'],['email','Email','email'],['photo','Photo','image'],['showPerson','Show in My People with a Call button','check']],blank:()=>({name:'',relation:'',type:'Family',phone:'',email:'',photo:'',showPerson:true})}
 };
@@ -1306,8 +1355,9 @@ function edField([k,label,type,hint]){
   return `<label class="f" data-fk="${k}">${label}${h}<input type="${type}" data-ed="${k}" value="${esc(v==null?'':v)}"></label>`;
 }
 function edVis(){
-  if(edKind!=='reminder') return; const r=edDraft.repeat;
   const show=(k,b)=>{const el=$(`[data-fk="${k}"]`); if(el) el.classList.toggle('hidden',!b)};
+  if(edKind==='where'){ const r=edDraft.repeat; show('days',r==='weekdays'); show('date',r==='none'); return; }
+  if(edKind!=='reminder') return; const r=edDraft.repeat;
   show('days',r==='weekdays'); show('every',r==='everyN'); show('until',r!=='none'); show('photo',edDraft.type==='medication');
 }
 function edCollect(){
@@ -1509,6 +1559,7 @@ function loadSample(){
     {id:uid(),title:'Afternoon walk',type:'activity',time:'15:00',message:'Take Rosie for a walk around the block.',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
     {id:uid(),title:'Drink some water',type:'drink',time:'16:00',message:'',repeat:'daily',days:[],every:1,start:t,until:'',speak:true,active:true},
     {id:uid(),title:'Bins out',type:'household',time:'18:00',message:'Sal will help you take the bins to the kerb.',repeat:'weekdays',days:[2],every:1,start:t,until:'',speak:true,active:true}];
+  S.where=[{id:uid(),who:'Sal',kind:'away',text:'At work',repeat:'weekdays',days:[1,2,3,4,5],date:t,from:'12:00',to:'17:00',photo:'',active:true},{id:uid(),who:'Peter',kind:'visit',text:'Coming for a cup of tea',repeat:'none',days:[],date:t,from:'14:00',to:'16:00',photo:'',active:true}]; S.whereHome='Sal is home with you.'; { const wt=S.tiles.find(x=>x.type==='where'); if(wt) wt.show=true; }
   S.medical.meds=[{id:uid(),name:'Donepezil',dose:'1 tablet',when:'8:30am with breakfast',notes:''}];
   S.medical.allergies='Penicillin';
   const sm=uid(), dm=uid();
@@ -1582,7 +1633,7 @@ const ACT={
   edit(el){ openEditor(el.dataset.k,el.dataset.id); },
   edemoji(el){ edDraft[el.dataset.k]=el.dataset.v; $$('.icons button').forEach(b=>b.classList.toggle('on',b===el)); },
   edsave(){ edCollect(); const sc=SCHEMA[edKind]; const L=sc.list(); const first=sc.fields[0][0]; if(!String(edDraft[first]||'').trim()){ toast('Please fill in '+sc.fields[0][1].toLowerCase()); return; }
-    const i=L.findIndex(x=>x.id===edDraft.id); if(i>=0) L[i]=edDraft; else L.push(edDraft); save(); closeModal(); renderSettings(); },
+    const i=L.findIndex(x=>x.id===edDraft.id); if(i>=0) L[i]=edDraft; else L.push(edDraft); if(edKind==='where'){ const wt=S.tiles.find(t=>t.type==='where'); if(wt&&i<0) wt.show=true; } save(); closeModal(); renderSettings(); },
   eddel(){ const sc=SCHEMA[edKind]; const L=sc.list(); const i=L.findIndex(x=>x.id===edDraft.id); confirmBox('Delete this '+sc.title.toLowerCase()+'?',()=>{ if(i>=0) L.splice(i,1); save(); renderSettings(); }); },
   notifyperm(){ if(!('Notification' in window)){ toast('This browser does not support notifications. Reminders still pop up on screen.'); return; } Notification.requestPermission().then(p=>toast(p==='granted'?'Notifications are on':'Notifications are off')); },
   icsurl(){ const u=$('#icsUrl').value.trim(); if(!u) return; fetchICS(u,$('#icsName').value.trim()||'Linked calendar'); },
